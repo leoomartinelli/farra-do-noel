@@ -2,7 +2,11 @@
 
 Party game em 2D para a família: o computador é a TV, cada celular é um controle. De 1 a 6 jogadores, 50 minijogos.
 
-## Como jogar
+**👉 Baixe pronto para Windows e Mac: https://leoomartinelli.github.io/farra-do-noel/** (não precisa instalar nada)
+
+![Bingo da Farra do Noel](site/img/bingo-tv.jpg)
+
+## Como jogar pelo código
 1. Ligue o computador na TV (opcional) e conecte-o ao Wi-Fi da casa.
 2. Baixe o projeto (botão verde **Code → Download ZIP** no GitHub), descompacte e dê dois cliques em **Jogar no Mac.command** (ou **Jogar no Windows.bat**). Também funciona com `npm start`. Precisa do [Node.js](https://nodejs.org) 18 ou mais novo.
 3. O navegador abre sozinho. Clique uma vez na tela para ligar o som e aperte **F** para tela cheia.
@@ -27,7 +31,7 @@ Na tela inicial, clique na aba **Bingo**. O Papai Noel entrega uma folha para ca
 - **Computador lento:** a resolução baixa sozinha. Feche outras abas e ligue o carregador.
 
 ## Para mexer no código
-`docs/CONTRATO.md` explica a estrutura. Para criar um minijogo, adicione um arquivo em `public/js/games/`. `npm test` joga todos com robôs.
+`docs/CONTRATO.md` explica a estrutura. Para criar um minijogo, adicione um arquivo em `public/js/games/`. `npm test` joga todos com robôs. A página de download fica em `site/`; os programas são montados pelo GitHub Actions (`tools/exe/`) quando uma tag `v*` é enviada.
 
 ## Autor
 Criado por Léo Martinelli. Instagram [@leomartinellil](https://instagram.com/leomartinellil) · GitHub [@leoomartinelli](https://github.com/leoomartinelli)

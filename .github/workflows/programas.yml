@@ -21,12 +21,9 @@ jobs:
       - name: Testar no Windows
         if: runner.os == 'Windows'
         run: node tools/exe/testar.mjs saida/Farra-do-Noel.exe
-      - name: Testar no Mac (chip Apple e Intel)
+      - name: Testar no Mac com chip Apple
         if: runner.os == 'macOS'
-        run: |
-          node tools/exe/testar.mjs "saida/Farra do Noel.app/Contents/MacOS/farra"
-          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
-          node tools/exe/testar.mjs arch -x86_64 "saida/Farra do Noel.app/Contents/MacOS/farra"
+        run: node tools/exe/testar.mjs "saida/Farra do Noel.app/Contents/MacOS/farra"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}
@@ -35,9 +32,26 @@ jobs:
             saida/*.zip
           compression-level: 0
           if-no-files-found: error
+  mac-intel:
+    needs: montar
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: macos-latest, path: saida }
+      - run: ditto -x -k saida/Farra-do-Noel-Mac.zip saida && codesign --verify --deep --strict "saida/Farra do Noel.app"
+      - run: node tools/exe/testar.mjs "saida/Farra do Noel.app/Contents/MacOS/farra"
+      - name: Abrir como a pessoa abre (dois cliques)
+        run: |
+          open "saida/Farra do Noel.app"
+          for i in $(seq 30); do curl -sf http://localhost:3000/api/info && exit 0; sleep 1; done; exit 1
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: montar
+    needs: [montar, mac-intel]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
