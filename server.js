@@ -8,9 +8,11 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC = path.join(ROOT, 'public');
-const GAMES = path.join(PUBLIC, 'js', 'games');
+// No programa pronto (tools/exe) os arquivos vêm embutidos: Map 'public/...' -> Buffer. No projeto, vêm do disco.
+const EMBUTIDO = globalThis.FARRA_ARQUIVOS || null;
+const ROOT = EMBUTIDO ? '' : path.dirname(fileURLToPath(import.meta.url));
+const le = (rel, cb) => (EMBUTIDO ? cb(EMBUTIDO.has(rel) ? null : new Error('404'), EMBUTIDO.get(rel)) : fs.readFile(path.join(ROOT, rel), cb));
+const listaJogos = (cb) => (EMBUTIDO ? cb(null, [...EMBUTIDO.keys()].filter((k) => k.startsWith('public/js/games/')).map((k) => k.slice(16))) : fs.readdir(path.join(ROOT, 'public/js/games'), cb));
 const WANTED = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
 const MAX_SLOTS = 6;
 const MIME = {
@@ -44,19 +46,19 @@ const json = (res, data) => {
 const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
-  if (p === '/api/info') return json(res, { urls: lanIPs().map((ip) => `http://${ip}:${server.address().port}`) });
+  if (p === '/api/info') return json(res, { jogo: 'farra-do-noel', urls: lanIPs().map((ip) => `http://${ip}:${server.address().port}`) });
   if (p === '/api/games') {
-    return fs.readdir(GAMES, (e, files) => json(res, (files || []).filter((f) => /^[a-z0-9-]+\.js$/.test(f)).sort()));
+    return listaJogos((e, files) => json(res, (files || []).filter((f) => /^[a-z0-9-]+\.js$/.test(f)).sort()));
   }
   let file;
-  if (p === '/') file = path.join(PUBLIC, 'controle.html');
-  else if (p === '/tv') file = path.join(PUBLIC, 'tv.html');
-  else if (p === '/vendor/qrcode.mjs') file = path.join(ROOT, 'node_modules/qrcode-generator/dist/qrcode.mjs');
+  if (p === '/') file = 'public/controle.html';
+  else if (p === '/tv') file = 'public/tv.html';
+  else if (p === '/vendor/qrcode.mjs') file = 'node_modules/qrcode-generator/dist/qrcode.mjs';
   else {
-    file = path.join(PUBLIC, path.normalize(p));
-    if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403).end(); return; }
+    if (/[\\\0]/.test(p)) { res.writeHead(403).end(); return; }
+    file = 'public' + path.posix.normalize(p); // p começa com "/", então ".." nunca sai de public
   }
-  fs.readFile(file, (err, data) => {
+  le(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Não encontrado'); return; }
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(data);
@@ -174,7 +176,12 @@ setInterval(() => {
 
 server.on('connection', (s) => s.setNoDelay(true));
 let tries = 0;
-server.on('error', (e) => {
+server.on('error', async (e) => {
+  if (EMBUTIDO && e.code === 'EADDRINUSE') { // já está aberto? só mostra a página de novo
+    const porta = WANTED + tries;
+    const ja = await fetch(`http://127.0.0.1:${porta}/api/info`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null);
+    if (ja?.jogo === 'farra-do-noel') { abre(`http://localhost:${porta}/tv`); setTimeout(() => process.exit(0), 800); return; }
+  }
   if (e.code === 'EADDRINUSE' && WANTED !== 0 && tries++ < 20) return server.listen(WANTED + tries, '0.0.0.0');
   console.error('Não consegui iniciar:', e.message); process.exit(1);
 });
@@ -185,10 +192,15 @@ server.on('listening', () => {
   console.log('\n🎄  FARRA DO NOEL no ar!\n');
   console.log(`  TV (este computador): ${tv}`);
   console.log(ips.length ? `  Celulares (mesmo Wi-Fi): http://${ips[0]}:${port}` : '  ⚠️  Sem rede local: conecte o computador ao Wi-Fi.');
-  console.log('\n  Para fechar: Ctrl+C\n');
-  if (process.env.NO_OPEN) return;
-  const [cmd, args] = process.platform === 'darwin' ? ['open', [tv]]
-    : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', tv]] : ['xdg-open', [tv]];
-  spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  console.log(EMBUTIDO ? '\n  Deixe esta janela aberta enquanto joga. Para sair, feche a janela.\n' : '\n  Para fechar: Ctrl+C\n');
+  if (!process.env.NO_OPEN) abre(tv);
 });
+function abre(url) {
+  const [cmd, args] = process.platform === 'darwin' ? ['open', [url]]
+    : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+if (EMBUTIDO) { // o programa do Mac não tem janela: encerra sozinho 3 min depois de fecharem a página da TV
+  let sem = 0; setInterval(() => { sem = host ? 0 : sem + 1; if (sem >= 18) process.exit(0); }, 10000);
+}
 server.listen(WANTED, '0.0.0.0');
