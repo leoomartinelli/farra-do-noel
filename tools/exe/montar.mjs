@@ -33,7 +33,7 @@ if (process.platform === 'win32') {
 <plist version="1.0"><dict><key>CFBundleName</key><string>Farra do Noel</string><key>CFBundleDisplayName</key><string>Farra do Noel</string><key>CFBundleIdentifier</key><string>io.github.leoomartinelli.farra-do-noel</string><key>CFBundleExecutable</key><string>farra</string><key>CFBundleIconFile</key><string>icone</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>${version}</string><key>CFBundleVersion</key><string>${version}</string><key>LSMinimumSystemVersion</key><string>13.5</string><key>LSUIElement</key><true/><key>NSLocalNetworkUsageDescription</key><string>Para os celulares do mesmo Wi-Fi virarem controles.</string></dict></plist>`);
   fs.writeFileSync(TMP + '/permissoes.plist', '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.cs.allow-jit</key><true/><key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/></dict></plist>');
   roda('codesign', '--force', '--sign', '-', '--entitlements', TMP + '/permissoes.plist', app + '/MacOS/node'); roda('codesign', '--force', '--sign', '-', SAIDA + '/Farra do Noel.app'); roda('codesign', '--verify', '--strict', SAIDA + '/Farra do Noel.app');
-  fs.mkdirSync(TMP + '/disco'); roda('ditto', SAIDA + '/Farra do Noel.app', TMP + '/disco/Farra do Noel.app');
-  roda('hdiutil', 'create', '-volname', 'Farra do Noel', '-srcfolder', TMP + '/disco', '-format', 'UDZO', '-ov', SAIDA + '/Farra-do-Noel.dmg');
+  // janela de arrastar personalizada (tools/exe/janela-mac.py). Precisa de: pip install dmgbuild
+  roda('dmgbuild', '-s', 'tools/exe/janela-mac.py', 'Farra do Noel', SAIDA + '/Farra-do-Noel.dmg');
 }
 for (const f of fs.readdirSync(SAIDA)) if (/\.(exe|dmg)$/.test(f)) console.log(f, (fs.statSync(SAIDA + '/' + f).size / 1e6).toFixed(0) + ' MB');
