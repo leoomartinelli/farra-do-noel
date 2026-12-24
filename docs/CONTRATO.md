@@ -2,10 +2,10 @@
 
 Party game de Natal 2D. O navegador do computador ("TV", `/tv`) roda toda a simulação; os celulares (`/`) só mandam comandos.
 JavaScript puro (ES modules), **sem build, sem CDN, sem dependência nova, funciona sem internet**. Textos em português do Brasil, simpáticos e curtos.
-Público: família com crianças e avós, 1 a 6 jogadores, TV vista de longe (nada de texto menor que 28px na TV).
+Público: família com crianças e avós, 1 a 10 jogadores nos minijogos (30 no bingo), TV vista de longe (nada de texto menor que 28px na TV).
 
 ## Regras de fluidez (inegociáveis)
-- Meta: menos de 4 ms por quadro em 1920x1080 com 6 jogadores.
+- Meta: menos de 4 ms por quadro em 1920x1080 com 10 jogadores.
 - Proibido por quadro: `shadowBlur`, `filter`, criar gradiente, `getImageData`, criar canvas, mexer no DOM. Desenho estático caro vai em `art.layer()` no `create()`.
 - Evite alocar em laço quente; limite listas (partículas, projéteis). Nada de `setTimeout`/`setInterval`/`Date.now` em minijogo: use `dt` e `ctx.time`.
 - Todo movimento multiplica por `dt`.
@@ -44,7 +44,7 @@ O motor termina a partida sozinho: tempo esgotado, todos fora/chegaram, ou últi
 Regras dos minijogos:
 - Entende-se em 5 segundos. Diversão e boa sensação acima de complexidade. Dificuldade cresce aos poucos; rodada termina de forma emocionante.
 - O HUD (tempo e placar) ocupa a faixa de cima: **não ponha nada importante em y < 130**.
-- Tem que funcionar com 1 jogador (salvo minPlayers) e com 6; ninguém escondido atrás de ninguém; todos visíveis a tela toda.
+- Tem que funcionar com 1 jogador (salvo minPlayers) e com 10; ninguém escondido atrás de ninguém; todos visíveis a tela toda.
 - Personagens com pelo menos 80px (de preferência 100+), nome em cima (`art.nameTag`) ou raia identificada pela cor e nome.
 - Eliminação só em `survival`, com jogo curto; nos outros, atordoar/renascer em até 2s.
 - `bot(p, inp, dt)`: preenche `inp.x/y/a/b/choice` como uma pessoa mediana, com erros e atraso de reação variados (robôs não podem empatar sempre nem ser perfeitos). Também joga por quem perdeu a conexão. Para "apertar", alterne `inp.a` true/false.

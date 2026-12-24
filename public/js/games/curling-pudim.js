@@ -75,13 +75,13 @@ export default {
             if (s.state !== 'mira') { const L = 70 + s.pw * 400; g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 34; g.beginPath(); g.moveTo(s.x + ca * 66, s.y + sa * 66); g.lineTo(s.x + ca * L, s.y + sa * L); g.stroke(); g.strokeStyle = s.p.color; g.lineWidth = 22; g.stroke(); art.text(g, s.state === 'pronto' ? 'Pronto!' : `${Math.round(s.pw * 20) * 5}%`, s.x + ca * (L + 78), s.y + sa * (L + 78), 40, { color: s.p.color }); }
           }
           const an = phase === 'conta' ? (s.got ? 'win' : 'sad') : s.state === 'carga' ? 'push' : phase === 'vai' && t < 0.4 ? 'push' : 'idle';
-          art.player(g, s.p, 116, s.sy + 44, { size: 104, face: 1, anim: an, t: ctx.time + s.sy, sx: s.state === 'carga' ? 1.08 : 1 });
+          art.player(g, s.p, 116, s.sy + (n > 6 ? 34 : 44), { size: n > 6 ? 72 : 104, face: 1, anim: an, t: ctx.time + s.sy, sx: s.state === 'carga' ? 1.08 : 1 });
         }
         for (const s of bodies) {
           if (s.dead) continue; g.save(); art.shadow(g, s.x, s.y + 28, 86); g.translate(s.x, s.y); g.scale(1 + s.sq * 0.16, 1 - s.sq * 0.16);
           if (s.guard) { art.prop(g, 'bolaneve', 0, 0, 86); g.restore(); } else { g.drawImage(pud.get(s), -49, -49, 98, 98); g.restore(); }
         }
-        for (const s of all) { art.text(g, s.p.name, 122, s.sy - 74, 30, { color: s.p.color }); if (!s.dead && phase === 'conta') art.nameTag(g, s.p, s.x, s.y - 38); if (phase === 'conta' && s.state === 'pronto') art.text(g, `+${s.got}`, 218, s.sy, 60, { color: s.got ? '#ffd84d' : '#c9c3d6' }); if (phase === 'conta' && s.near) art.prop(g, 'coroa', s.x, s.y - 108, 58); }
+        for (const s of all) { art.text(g, s.p.name, 116, n > 6 ? s.sy + 34 : s.sy - 74, n > 6 ? 22 : 30, { color: s.p.color }); if (!s.dead && phase === 'conta') art.nameTag(g, s.p, s.x, s.y - 38); if (phase === 'conta' && s.state === 'pronto') art.text(g, `+${s.got}`, 218, s.sy, 60, { color: s.got ? '#ffd84d' : '#c9c3d6' }); if (phase === 'conta' && s.near) art.prop(g, 'coroa', s.x, s.y - 108, 58); }
         art.text(g, last ? 'Última: vale o dobro!' : `Rodada ${round}`, 620, Y1 - 30, 42, { color: '#6f4aa0', stroke: '#ffffff' });
       },
     };

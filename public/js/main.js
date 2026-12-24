@@ -1,8 +1,8 @@
 // Maestro da TV: liga rede, sessão do minijogo, campeonato, telas, efeitos e som.
 import { createNet } from './core/net.js';
 import { createSession, W, H } from './core/session.js';
-import { createTournament, DEFAULT_SETTINGS } from './core/tournament.js';
-import { art, COLORS, CHARS } from './core/art.js';
+import { createTournament, MAX_JOGO, MAX_BINGO, DEFAULT_SETTINGS } from './core/tournament.js';
+import { art, CORES, CHARS } from './core/art.js';
 import { createFx } from './core/fx.js';
 import { createAudio } from './core/audio.js';
 import { createScreens } from './ui/screens.js';
@@ -14,17 +14,20 @@ import qrcode from '/vendor/qrcode.mjs';
 const $ = (s) => document.querySelector(s);
 const canvas = $('#tela'); const g = canvas.getContext('2d', { alpha: false }); const palco = $('#palco');
 const params = new URLSearchParams(location.search);
-const BOT_NAMES = ['Rudolfo', 'Floquinho', 'Pudim', 'Sininho', 'Rabanada', 'Panetone'];
+const BOT_NAMES = ['Rudolfo', 'Floquinho', 'Pudim', 'Sininho', 'Rabanada', 'Panetone', 'Bolota', 'Pinhão', 'Canela', 'Cookie', 'Tico', 'Gengibre', 'Nozes', 'Fubá', 'Paçoca',
+  'Trenzinho', 'Lasquinha', 'Mel', 'Farofa', 'Azevinho', 'Pipoca', 'Chantilly', 'Biju', 'Cacau', 'Quindim', 'Neco', 'Estrelinha', 'Brigadeiro', 'Uva-Passa', 'Marzipã'];
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('natal.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('natal.' + k, JSON.stringify(v)); } catch { /* modo privado */ } },
 };
 const settings = { ...DEFAULT_SETTINGS, ...store.get('config', {}) };
+if (!settings.ate10) { settings.ate10 = true; settings.maxPlayers = MAX_JOGO; } // quem guardou o antigo limite de 6
+const limite = () => (settings.modo === 'bingo' ? MAX_BINGO : settings.maxPlayers);
 
 const net = createNet(); const fx = createFx(); const audio = createAudio();
 const sfx = (n) => audio.sfx(n);
-const slots = new Array(6).fill(null); // humanos por vaga
+const slots = new Array(MAX_BINGO).fill(null); // humanos por vaga
 let games = []; let url = ''; let qrSvg = '';
 let phase = 'lobby'; let phaseT = 0; let paused = false;
 let players = []; let session = null; let tour = null; let game = null; let hudT = 0; let cd = 0; let clock = 0;
@@ -33,11 +36,15 @@ let layout = null; const special = new Map(); // layout atual do celular (geral 
 // ---------- celulares ----------
 const phone = {
   layout(p, l) {
-    if (p) { special.set(p.slot, l); if (!p.bot) net.to(p.slot, { t: 'layout', layout: l }); } else { special.clear(); layout = l; net.all({ t: 'layout', layout: l }); }
+    if (p) { special.set(p.slot, l); if (!p.bot) net.to(p.slot, { t: 'layout', layout: l }); } else { special.clear(); layout = l; net.all({ t: 'layout', layout: l }); avisaPlateia(); }
   },
   secret(p, text) { if (!p.bot) pessoal(p.slot, { t: 'secret', text }); },
   vibrate(p, ms) { if (!p.bot) net.to(p.slot, { t: 'vibra', ms }); },
 };
+// quem está conectado mas não está nesta rodada (chegou no meio, ou passou de 10 nos minijogos) só assiste
+const plateia = (slot) => ['intro', 'countdown', 'play', 'finish'].includes(phase) && !players.some((p) => !p.bot && p.slot === slot);
+const layoutDe = (slot) => (plateia(slot) ? { kind: 'espera', msg: slots.filter(Boolean).length > settings.maxPlayers ? `Os minijogos são para ${settings.maxPlayers}. No bingo entra todo mundo!` : 'Você entra na próxima rodada!' } : special.get(slot) || layout);
+const avisaPlateia = () => slots.forEach((s, i) => { if (s && plateia(i)) net.to(i, { t: 'layout', layout: layoutDe(i) }); });
 const vip = () => slots.findIndex((s) => s && s.online);
 const avisaVip = () => net.all({ t: 'vip', vip: vip(), vipNome: slots[vip()]?.name });
 const ultimo = []; // última mensagem pessoal de cada vaga, reenviada a quem reconecta
@@ -45,7 +52,7 @@ const pessoal = (slot, m) => { ultimo[slot] = m; net.to(slot, m); };
 function sendStage(slot) { // situa o celular (também quando ele reconecta)
   const m = { t: 'fase', fase: phase, vip: vip(), vipNome: slots[vip()]?.name, jogo: game && phase !== 'lobby' ? { nome: game.name, emoji: game.emoji, desc: game.desc } : null, pausa: paused };
   if (slot === undefined) net.all(m); else net.to(slot, m);
-  if (slot !== undefined) { net.to(slot, { t: 'layout', layout: special.get(slot) || layout }); if (ultimo[slot]) net.to(slot, ultimo[slot]); if (phase === 'bingo') bingo.reenvia(slot); }
+  if (slot !== undefined) { net.to(slot, { t: 'layout', layout: layoutDe(slot) }); if (ultimo[slot]) net.to(slot, ultimo[slot]); if (phase === 'bingo') bingo.reenvia(slot); }
 }
 function readInput(p, r) {
   const n = net.raw[p.slot];
@@ -55,19 +62,19 @@ function readInput(p, r) {
 
 // ---------- pessoas ----------
 function roster() {
-  const humans = slots.filter(Boolean);
-  const list = humans.slice(); const free = [0, 1, 2, 3, 4, 5].filter((i) => !slots[i]);
-  const n = Math.min(settings.bots, settings.maxPlayers - humans.length, free.length);
+  const lim = limite(); const humans = slots.filter(Boolean).slice(0, lim);
+  const n = Math.max(0, Math.min(settings.bots, lim - humans.length));
+  const list = humans.slice(); const free = Array.from({ length: Math.max(MAX_JOGO, humans.length + n) }, (_, i) => i).filter((i) => !slots[i]);
   for (let i = 0; i < n; i++) {
     const s = free[free.length - 1 - i];
-    list.push(bots[s] || (bots[s] = { slot: s, name: BOT_NAMES[s], color: COLORS[s], char: CHARS[(s + 3) % CHARS.length], bot: true, online: true }));
+    list.push(bots[s] || (bots[s] = { slot: s, name: BOT_NAMES[s], color: CORES[s], char: CHARS[(s + 3) % CHARS.length], bot: true, online: true }));
   }
   return list.sort((a, b) => a.slot - b.slot);
 }
 const bots = [];
 function onPlayer(m) {
   const isNew = !slots[m.slot];
-  const p = slots[m.slot] || (slots[m.slot] = { slot: m.slot, color: COLORS[m.slot], bot: false });
+  const p = slots[m.slot] || (slots[m.slot] = { slot: m.slot, color: CORES[m.slot], bot: false });
   const back = p.online === false && m.online;
   Object.assign(p, { id: m.id, name: m.name, char: m.char, online: m.online });
   if (m.online) { if (isNew) sfx('entra'); art.warm(roster()); sendStage(m.slot); }
@@ -79,7 +86,7 @@ function onPlayer(m) {
   }
   refreshLobby(); avisaVip();
 }
-net.on.players = (m) => { const seen = m.list.map((p) => p.slot); slots.forEach((s, i) => { if (s && !seen.includes(i)) slots[i] = null; }); m.list.forEach(onPlayer); net.cap(settings.maxPlayers); refreshLobby(); };
+net.on.players = (m) => { const seen = m.list.map((p) => p.slot); slots.forEach((s, i) => { if (s && !seen.includes(i)) slots[i] = null; }); m.list.forEach(onPlayer); net.cap(limite()); refreshLobby(); };
 net.on.player = onPlayer;
 net.on.left = (m) => { const p = slots[m.slot]; if (p) { p.online = false; slots[m.slot] = null; } ultimo[m.slot] = null; refreshLobby(); avisaVip(); };
 net.on.dead = (why) => { document.body.innerHTML = `<h1 style="text-align:center;margin-top:30vh">${why === 'denied' ? 'A TV só abre no computador que roda o jogo.' : 'O jogo foi aberto em outra aba.'}</h1>`; phase = 'dead'; };
@@ -100,10 +107,10 @@ const actions = {
   kick: (slot) => net.kick(slot),
   setting(k, v) {
     if (k === 'rounds') v = Math.max(1, Math.min(50, v | 0));
-    if (k === 'maxPlayers') v = Math.max(1, Math.min(6, v | 0));
-    if (k === 'bots') v = Math.max(0, Math.min(6, v | 0));
+    if (k === 'maxPlayers') v = Math.max(1, Math.min(MAX_JOGO, v | 0));
+    if (k === 'bots') v = Math.max(0, Math.min(MAX_BINGO - 1, v | 0));
     settings[k] = v; store.set('config', settings);
-    if (k === 'maxPlayers') net.cap(v);
+    if (k === 'maxPlayers' || k === 'modo') net.cap(limite());
     if (k === 'music') audio.setMusic(v); if (k === 'sound') audio.setSound(v);
     refreshLobby();
   },
@@ -117,7 +124,7 @@ function startBingo() {
   setPhase('bingo'); bingo.inicia(lista);
 }
 function comandoBingo() { if (!paused && bingo.comando('start') === 'nova') startBingo(); }
-const lobbyState = () => ({ players: roster(), slots, settings, url, qrSvg, games, vip: vip(), saved: savedTour() });
+const lobbyState = () => ({ limite: limite(), players: roster(), slots, settings, url, qrSvg, games, vip: vip(), saved: savedTour() });
 let lobbyQueued = false;
 function refreshLobby() {
   if (phase !== 'lobby' || lobbyQueued) return;
@@ -161,7 +168,7 @@ function nextRound(forced) {
   fx.clear(); special.clear(); ultimo.length = 0;
   layout = { ...game.controls };
   session = createSession({ game, players, fx, sfx, art, readInput, phone, hooks: { onSay: (t, ms) => screens.say(t, ms), onOut: (p) => screens.onOut && screens.onOut(p), onDone: (p, n) => screens.onDone && screens.onDone(p, n) } });
-  setPhase('intro'); net.all({ t: 'layout', layout }); special.forEach((l, s) => net.to(s, { t: 'layout', layout: l }));
+  setPhase('intro'); net.all({ t: 'layout', layout }); special.forEach((l, s) => net.to(s, { t: 'layout', layout: l })); avisaPlateia();
   screens.showIntro({ game, round: tour.round, total: tour.total, players, multiplier: tour.multiplier });
   audio.music('jogo'); sfx('whoosh');
 }
@@ -278,5 +285,5 @@ async function boot() {
     nextRound(gm); if (params.has('direto')) { phaseT = 1; beginCountdown(); phaseT = 2.4; }
   }
 }
-window.__jogo = { get phase() { return phase; }, get session() { return session; }, get game() { return game; }, get games() { return games; }, get tour() { return tour; }, get quality() { return quality; }, perf, settings, bingo, skip, start, tick, screens };
+window.__jogo = { get phase() { return phase; }, get players() { return players; }, get session() { return session; }, get game() { return game; }, get games() { return games; }, get tour() { return tour; }, get quality() { return quality; }, perf, settings, bingo, skip, start, tick, screens };
 boot();

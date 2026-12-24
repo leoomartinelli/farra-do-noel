@@ -14,7 +14,7 @@ const ROOT = EMBUTIDO ? '' : path.dirname(fileURLToPath(import.meta.url));
 const le = (rel, cb) => (EMBUTIDO ? cb(EMBUTIDO.has(rel) ? null : new Error('404'), EMBUTIDO.get(rel)) : fs.readFile(path.join(ROOT, rel), cb));
 const listaJogos = (cb) => (EMBUTIDO ? cb(null, [...EMBUTIDO.keys()].filter((k) => k.startsWith('public/js/games/')).map((k) => k.slice(16))) : fs.readdir(path.join(ROOT, 'public/js/games'), cb));
 const WANTED = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
-const MAX_SLOTS = 6;
+const MAX_SLOTS = 30; // 10 nos minijogos, 30 no bingo (a TV manda o limite em 'cap')
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json; charset=utf-8',

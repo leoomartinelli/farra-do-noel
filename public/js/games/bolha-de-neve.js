@@ -55,7 +55,7 @@ export default {
             if (phase === 'conta' && s.won) { art.text(g, `+${s.won}`, s.x, cy - r - 44, 62, { color: '#ffd84d' }); if (s.best) art.prop(g, 'coroa', s.x, cy - r - 118, 76); }
           }
           if (s.st === 'dormiu') art.text(g, 'Zzz', s.x + 50, BASE - 190, 48, { color: '#cfe3ff' });
-          art.text(g, `${s.p.name}  ${Math.round(s.shown)}`, s.x, BASE + 52, 38, { color: s.p.color });
+          art.text(g, n > 6 ? s.p.name : `${s.p.name}  ${Math.round(s.shown)}`, s.x, BASE + 52, n > 6 ? 28 : 38, { color: s.p.color });
         }
       },
     };

@@ -586,7 +586,7 @@ const entrou = Number(guarda.get('entrou')) || 0;
 if (eu.nome && entrou && Date.now() - entrou < 12 * 3600 * 1000) { est.quer = true; conectar(); }
 mostraSinal(); desenhar();
 import('/js/core/art.js').then((m) => {
-  arte = m.art || null; if (m.COLORS && m.COLORS.length >= 6) CORES = m.COLORS; if (m.CHARS && m.CHARS.length) BONECOS = m.CHARS;
+  arte = m.art || null; if (m.CORES) CORES = m.CORES; if (m.CHARS && m.CHARS.length) BONECOS = m.CHARS;
   const campo = palco.querySelector('input'); if (campo && campo.value) eu.nome = campo.value; // já começou a digitar
   const foco = campo && document.activeElement === campo;
   assinatura = ''; telaAtual = telaAtual === 'jogo' ? 'jogo' : ''; desenhar();

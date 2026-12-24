@@ -4,7 +4,9 @@ import { make, createCache, dark } from './art-util.js';
 import { drawPlayer, warmPlayers, portraitCanvas, miniCanvas } from './art-chars.js';
 import { propSprite, linkHeads } from './art-props.js';
 import { drawBackground, drawPlatform, warmScene } from './art-scenes.js';
-export const COLORS = ['#ff5a5f', '#3fa7ff', '#ffc93c', '#4cd97b', '#c77dff', '#ff9f45'];
+export const CORES = ['#ff5a5f', '#3fa7ff', '#ffc93c', '#4cd97b', '#c77dff', '#ff9f45', '#ff7ac8', '#28c9c0', '#a8764b', '#9aa7bd', // minijogos (10)
+  '#e0245e', '#1f6fd1', '#8fbf21', '#0f9d8a', '#7a4fe0', '#d9661f', '#ffb3c7', '#8fd8ff', '#ffe58a', '#b6f0a0', '#d9b8ff', '#b03a2e', '#2f4f9e', '#3f7d3a', '#8a3fa0', '#c79a2b', '#5fb0a0', '#e58fb0', '#6f7f99', '#c4d64a']; // bingo (30)
+export const COLORS = CORES.slice(0, 10);
 export const CHARS = ['noel', 'rena', 'neve', 'duende', 'pinguim', 'biscoito', 'urso', 'anjo'];
 export const PROPS = ['presente', 'bola', 'estrela', 'bolaneve', 'floco', 'bengala', 'pinheiro', 'arvore', 'sino', 'biscoito', 'carvao', 'meia', 'vela', 'bomba', 'treno', 'noel', 'rena', 'peru', 'panetone', 'rabanada', 'peixe', 'bota', 'coroa', 'chave', 'bau', 'gorro', 'boneco', 'esquilo', 'passaro', 'chamine', 'luz', 'coracao', 'nuvem', 'relogio', 'caixa', 'laco', 'pudim', 'chocolate', 'anjo', 'casa'];
 linkHeads(miniCanvas);

@@ -16,7 +16,7 @@ export default {
   controls: { kind: 'button', a: 'PULAR' },
   create(ctx) {
     const { art, fx, sfx } = ctx; const n = ctx.players.length;
-    const all = ctx.players.map((p, i) => ({ p, x: 960 + (i - (n - 1) / 2) * 200, h: 0, vh: 0, rest: 0, buf: 0, lives: 2, inv: 0, sq: 0, late: 0, out: 0, lead: 0.3, turn: -1, fool: 0, tap: 0 }));
+    const all = ctx.players.map((p, i) => ({ p, x: 960 + (i - (n - 1) / 2) * Math.min(200, 1330 / Math.max(1, n - 1)), h: 0, vh: 0, rest: 0, buf: 0, lives: 2, inv: 0, sq: 0, late: 0, out: 0, lead: 0.3, turn: -1, fool: 0, tap: 0 }));
     let th = Math.PI; let turn = 0; let period = 1.75; let cur = 1.75; let hold = 0.5; let mood = 0; let dir = 1; let good = 0;
     const floor = art.layer(1920, 300, (g) => {
       const l = g.createLinearGradient(0, 0, 0, 300); l.addColorStop(0, '#ffffff'); l.addColorStop(1, '#b9d6f5'); g.fillStyle = l;

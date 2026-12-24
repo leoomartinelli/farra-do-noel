@@ -9,9 +9,9 @@ export default {
   category: 'habilidade', win: 'score', duration: 45, minPlayers: 1,
   controls: { kind: 'button', a: 'Cortar!' },
   create(ctx) {
-    const { art, fx, sfx } = ctx; const n = ctx.players.length; const cols = n <= 3 ? n : n === 4 ? 2 : 3; const rows = Math.ceil(n / cols); const order = ctx.shuffle([1, 2, 3, 4]); order.unshift(0);
-    const all = ctx.players.map((p, i) => { const r = Math.floor(i / cols); const inRow = r === rows - 1 ? n - cols * (rows - 1) : cols; return { p, i, x: 960 + (i % cols - (inRow - 1) / 2) * 615, y: rows === 1 ? 640 : 400 + r * 455, cut: null, pts: 0, perf: false, down: 0, sq: 0, seen: 0, err: 0, open: 0, wob: ctx.rand(6), aim: ctx.rand(16, 34), ok: 0, pass: 1 }; });
-    const Z = n <= 2 ? 1.45 : 1; const wx = (x) => 960 + (x - 960) * Z; const wy = (y) => 610 + (y - 610) * Z; // com pouca gente, tudo maior
+    const { art, fx, sfx } = ctx; const n = ctx.players.length; const cols = n <= 3 ? n : n === 4 ? 2 : n > 6 ? 4 : 3; const rows = Math.ceil(n / cols); const order = ctx.shuffle([1, 2, 3, 4]); order.unshift(0);
+    const all = ctx.players.map((p, i) => { const r = Math.floor(i / cols); const inRow = r === rows - 1 ? n - cols * (rows - 1) : cols; return { p, i, x: 960 + (i % cols - (inRow - 1) / 2) * 615, y: rows === 1 ? 640 : rows === 3 ? 155 + r * 455 : 400 + r * 455, cut: null, pts: 0, perf: false, down: 0, sq: 0, seen: 0, err: 0, open: 0, wob: ctx.rand(6), aim: ctx.rand(16, 34), ok: 0, pass: 1 }; });
+    const Z = n <= 2 ? 1.45 : rows === 3 ? 0.64 : n > 6 ? 0.76 : 1; const OX = n > 6 ? 600 : 0; const OY = n > 6 ? 400 : 0; const wx = (x) => 960 + (x - 960) * Z; const wy = (y) => 610 + (y - 610) * Z; // com pouca gente, tudo maior
     let round = 0; let phase = 'mostra'; let t = 0; let line = 0; let knife = -200; let prev = -200; let speed = 1; let food = 0; let drift = 0; const line0 = { v: 0 };
     function start() { round++; phase = 'mostra'; t = 0; food = order[round - 1]; line0.v = ctx.pick([-1, 1]) * ctx.rand(25, 140); drift = round === 4 ? 46 : 0; speed = 1.35 + round * 0.2; for (const s of all) { s.cut = null; s.pts = 0; s.perf = false; s.down = 0; s.open = 0; s.seen = 0; s.pass = ctx.randInt(1, 3); s.err = (ctx.rand(-1, 1) + ctx.rand(-1, 1)) * s.aim; } if (round > 1) sfx('whoosh'); if (round === ROUNDS) ctx.say('Última: vale o dobro!'); if (round === 4) ctx.say('A linha se mexe!'); }
     const mul = () => (round === ROUNDS ? 2 : 1);
@@ -22,7 +22,7 @@ export default {
       (g) => { g.fillStyle = '#f0ab22'; g.beginPath(); g.roundRect(10, 60, 420, 140, 18); g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.roundRect(10, 34, 420, 120, 18); g.fill(); g.fillStyle = '#e09a18'; for (const [x, y, r] of [[70, 90, 18], [130, 128, 12], [185, 76, 23], [255, 118, 16], [320, 74, 14], [370, 116, 22], [95, 178, 10], [290, 180, 11]]) { g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.roundRect(28, 42, 384, 11, 6); g.fill(); },
       (g) => { g.fillStyle = '#a65a24'; g.beginPath(); g.roundRect(10, 50, 420, 150, 74); g.fill(); g.fillStyle = '#d88a3f'; g.beginPath(); g.roundRect(16, 44, 408, 126, 62); g.fill(); g.strokeStyle = '#a65a24'; g.lineWidth = 9; g.lineCap = 'round'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(78 + i * 66, 72); g.lineTo(108 + i * 66, 130); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 80; i++) { g.fillRect(ctx.rand(38, 402), ctx.rand(52, 155), 5, 5); } },
     ].map((f) => art.layer(FW, FH, f));
-    const table = art.layer(1920, 1080, (g) => { for (const s of all) { g.fillStyle = 'rgba(60,20,20,.25)'; g.beginPath(); g.roundRect(s.x - 292, s.y - 196, 584, 432, 40); g.fill(); g.fillStyle = '#fff8ec'; g.beginPath(); g.roundRect(s.x - 292, s.y - 208, 584, 432, 40); g.fill(); g.strokeStyle = s.p.color; g.lineWidth = 10; g.stroke(); g.fillStyle = '#b87a45'; g.beginPath(); g.roundRect(s.x - 258, s.y + 78, 516, 46, 22); g.fill(); g.fillStyle = '#dba468'; g.beginPath(); g.roundRect(s.x - 258, s.y + 72, 516, 34, 17); g.fill(); } });
+    const table = art.layer(1920 + OX * 2, 1080 + OY * 2, (g) => { g.translate(OX, OY); for (const s of all) { g.fillStyle = 'rgba(60,20,20,.25)'; g.beginPath(); g.roundRect(s.x - 292, s.y - 196, 584, 432, 40); g.fill(); g.fillStyle = '#fff8ec'; g.beginPath(); g.roundRect(s.x - 292, s.y - 208, 584, 432, 40); g.fill(); g.strokeStyle = s.p.color; g.lineWidth = 10; g.stroke(); g.fillStyle = '#b87a45'; g.beginPath(); g.roundRect(s.x - 258, s.y + 78, 516, 46, 22); g.fill(); g.fillStyle = '#dba468'; g.beginPath(); g.roundRect(s.x - 258, s.y + 72, 516, 34, 17); g.fill(); } });
     const blade = art.layer(110, 210, (g) => { g.fillStyle = '#7a4326'; g.beginPath(); g.roundRect(40, 0, 30, 78, 12); g.fill(); g.fillStyle = '#ffd36a'; g.beginPath(); g.arc(55, 20, 5, 0, 7); g.arc(55, 50, 5, 0, 7); g.fill(); g.fillStyle = '#dfe9f2'; g.beginPath(); g.moveTo(36, 78); g.lineTo(74, 78); g.quadraticCurveTo(82, 160, 55, 208); g.quadraticCurveTo(40, 160, 36, 78); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(42, 82); g.lineTo(54, 82); g.quadraticCurveTo(56, 150, 53, 190); g.quadraticCurveTo(44, 150, 42, 82); g.fill(); });
     start();
     return {
@@ -40,8 +40,8 @@ export default {
       },
       bot(p, inp) { const s = all.find((o) => o.p === p); inp.a = false; if (phase !== 'corta' || s.cut) return; const g = line + s.err; if ((prev - g) * (knife - g) <= 0 && prev !== knife) { s.seen++; if (s.seen >= s.pass) inp.a = true; } },
       draw(g) {
-        art.background(g, 'cozinha', ctx.time); g.save(); g.translate(960, 610); g.scale(Z, Z); g.translate(-960, -610); g.drawImage(table, 0, 0);
-        art.text(g, `${FOODS[food]}  ${round}/${ROUNDS}`, 960, Z > 1 ? 392 : rows === 1 ? 380 : 151, 46, { color: '#fff' });
+        art.background(g, 'cozinha', ctx.time); g.save(); g.translate(960, 610); g.scale(Z, Z); g.translate(-960, -610); g.drawImage(table, -OX, -OY);
+        art.text(g, `${FOODS[food]}  ${round}/${ROUNDS}`, 960, n > 6 ? 610 - 462 / Z : Z > 1 ? 392 : rows === 1 ? 380 : 151, n > 6 ? 42 / Z : 46, { color: '#fff' });
         for (const s of all) {
           const pic = foods[food]; const x0 = s.x - FW / 2; const y0 = s.y - 116;
           if (s.cut) { const c = clamp(s.cut.x + FW / 2, 1, FW - 1); const o = s.open * 16; g.drawImage(pic, 0, 0, c, FH, x0 - o, y0, c, FH); g.drawImage(pic, c, 0, FW - c, FH, x0 + c + o, y0, FW - c, FH); } else g.drawImage(pic, x0, y0);

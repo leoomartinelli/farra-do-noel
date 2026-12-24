@@ -1,13 +1,12 @@
 // Resultado da rodada (cabe em 8 s) e pódio.
 import { el, text, big, bigText, anim, face, figure, num } from './dom.js';
 
-const ROW = 112;
 export function resultCard(s, { later, tween, on, anchor }) {
-  const n = s.rows.length; const gen = new Map(s.standings.map((r, i) => [r.player.slot, { ...r, i }]));
+  const n = s.rows.length; const ROW = n > 6 ? Math.floor(680 / n) : 112; const F = n > 6 ? 54 : 84; const gen = new Map(s.standings.map((r, i) => [r.player.slot, { ...r, i }]));
   const nobody = s.rows.some((r) => r.zero); // ninguém pontuou: nada de medalha
   const head = big('h1.res-titulo', s.game.name);
   const sub = el('p.res-sub', null, nobody ? 'Ninguém pontuou desta vez!' : s.multiplier > 1 ? 'Valeu o dobro!' : `Rodada ${s.round} de ${s.total}`);
-  const list = el('div.res-lista', { style: { height: n * ROW + 'px' } });
+  const list = el('div.res-lista' + (n > 6 ? '.muitos' : ''), { style: { height: n * ROW + 'px', '--linha': ROW + 'px' } });
   const place = (o, i) => { o.box.style.transform = `translateY(${i * ROW}px)`; };
   const setMedal = (o, p) => { text(o.medal, p + 'º'); o.medal.className = 'lugar l' + p; };
   const rows = s.rows.map((r, i) => {
@@ -16,16 +15,16 @@ export function resultCard(s, { later, tween, on, anchor }) {
     const gain = el('b.ganho', null, '+0'); const tot = el('b.total', null, num(r.total - r.gain)); const move = el('span.mexeu');
     const chips = (r.bonus || []).filter((b) => !/dobro/i.test(b.label)).slice(0, 2).map((b) => el('span.bonus', null, `${b.label} +${num(b.n)}`));
     if (Number.isInteger(r.team) && r.team >= 0) chips.unshift(el('span.bonus.do-time', null, `Time ${r.team + 1}`));
-    const line = el('div.res-linha', { style: { '--cor': r.player.color } }, medal, face(r.player, 84), el('span.res-nome', null, r.player.name),
+    const line = el('div.res-linha', { style: { '--cor': r.player.color } }, medal, face(r.player, F), el('span.res-nome', null, r.player.name),
       el('div.res-a', null, chips, el('span.res-det', null, r.detail), gain), el('div.res-b', null, move, tot, el('small', null, 'pts')));
     const o = { r, g, medal, gain, tot, move, box: el('div.res-pos', null, line), before: r.total - r.gain };
     anchor(r.player.slot, line); place(o, i); list.append(o.box);
-    const wait = 250 + (n - 1 - i) * 190; // o último entra primeiro, o vencedor por fim
+    const passo = Math.min(190, 1140 / n); const wait = 250 + (n - 1 - i) * passo; // o último entra primeiro, o vencedor por fim
     anim(line, [{ transform: 'translateX(-420px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: wait, fill: 'backwards' });
     later(wait, () => on.sfx('passo'));
     return o;
   });
-  later(350 + n * 190, () => { if (!nobody) on.sfx('ponto'); tween(700, (k) => rows.forEach((o) => text(o.gain, '+' + num(k < 1 ? Math.round(o.r.gain * k) : o.r.gain)))); });
+  later(350 + Math.min(n * 190, 1140), () => { if (!nobody) on.sfx('ponto'); tween(700, (k) => rows.forEach((o) => text(o.gain, '+' + num(k < 1 ? Math.round(o.r.gain * k) : o.r.gain)))); });
   // classificação geral: primeiro como estava, depois soma e reordena
   const old = rows.slice().sort((a, b) => b.before - a.before || a.g.i - b.g.i); const fresh = rows.every((o) => !o.before);
   const card = el('section.cartao.com-neve.resultado', null, head, sub, list);
@@ -70,8 +69,8 @@ export function podiumCard(s, { btn, later, on, anchor }) {
   const end = 300 + top.length * 650;
   anim(head, [{ transform: 'scale(0) rotate(-8deg)' }, { transform: 'none' }], { duration: 600, delay: end - 300, fill: 'backwards' });
   const pop = (e, i) => { anim(e, [{ transform: 'translateY(50px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: end + 200 + i * 140, fill: 'backwards' }); return e; };
-  const honors = (s.honors || []).slice(0, 6).map((h, i) => pop(el('div.premio', null, el('span.premio-i', null, h.emoji), el('div', null, el('b', null, h.title), el('span', null, el('em', null, h.player.name), h.why ? ': ' + h.why : ''))), i));
-  const rest = st.slice(3).map((r, i) => { const e = pop(el('div.resto', { style: { '--cor': r.player.color } }, el('b.lugar.l' + r.place, null, r.place + 'º'), face(r.player, 70), el('span.res-nome', null, r.player.name), el('b.total', null, num(r.total))), i); anchor(r.player.slot, e); return e; });
-  return el('div.podio', null, confetti(), head, el('div.pod-esq', null, honors), steps,
+  const honors = (s.honors || []).slice(0, 10).map((h, i) => pop(el('div.premio', null, el('span.premio-i', null, h.emoji), el('div', null, el('b', null, h.title), el('span', null, el('em', null, h.player.name), h.why ? ': ' + h.why : ''))), i));
+  const rest = st.slice(3).map((r, i) => { const e = pop(el('div.resto', { style: { '--cor': r.player.color } }, el('b.lugar.l' + r.place, null, r.place + 'º'), face(r.player, st.length > 6 ? 44 : 70), el('span.res-nome', null, r.player.name), el('b.total', null, num(r.total))), i); anchor(r.player.slot, e); return e; });
+  return el('div.podio' + (st.length > 6 ? '.muitos' : ''), null, confetti(), head, el('div.pod-esq', null, honors), steps,
     el('div.pod-dir', null, rest, el('div.pod-botoes', null, btn('botao.verde.enorme', 'Jogar de novo', () => on.start()), btn('botao.claro', 'Menu', () => on.lobby()))));
 }

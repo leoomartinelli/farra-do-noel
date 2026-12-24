@@ -40,11 +40,11 @@ for (const f of files) {
     if (!KINDS.includes(game.controls?.kind)) errs.add('controls.kind inválido');
     if (!['race', 'survival', 'score'].includes(game.win)) errs.add('win inválido');
     if (game.duration < 15 || game.duration > 75) errs.add('duração fora de 15..75');
-    const spreads = []; const times = []; const counts = [game.minPlayers || 1, 2, 3, 6, 6, 6, 6].filter((n) => n >= (game.minPlayers || 1));
+    const spreads = []; const times = []; const counts = [game.minPlayers || 1, 2, 3, 6, 6, 6, 6, 8, 10, 10].filter((n) => n >= (game.minPlayers || 1));
     let slowest = 0; let total = 0; let steps = 0;
     for (const n of counts) for (const human of [false, true]) { // human = pessoas paradas, sem tocar em nada
       if (human && n !== 6) continue;
-      const players = Array.from({ length: n }, (_, i) => ({ slot: i, name: 'J' + i, color: COLORS[i], char: CHARS[i], bot: !human, online: true }));
+      const players = Array.from({ length: n }, (_, i) => ({ slot: i, name: 'J' + i, color: COLORS[i], char: CHARS[i % CHARS.length], bot: !human, online: true }));
       const fx = createFx(); const g = mkG();
       const s = createSession({ game, players, fx, art, sfx: (x) => { if (!SFX.includes(x)) errs.add('som desconhecido: ' + x); }, readInput: noop, phone: { layout: (p, l) => { if (!KINDS.includes(l?.kind)) errs.add('layout inválido em setLayout'); } }, hooks: {} });
       if (!s.inst.bot) errs.add('falta bot()');

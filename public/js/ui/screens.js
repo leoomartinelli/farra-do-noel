@@ -42,16 +42,16 @@ export function createScreens(root, on) {
   }
 
   // ---------- HUD ----------
-  function plate(p) {
+  function plate(p, muitos) {
     const score = el('b.placa-pontos'); const badge = el('span.placa-selo');
-    const e = el('div.placa', { style: { '--cor': p.color } }, face(p, 78), el('div.placa-txt', null, el('span.placa-nome', null, p.name), score), badge);
+    const e = el('div.placa', { style: { '--cor': p.color } }, face(p, muitos ? 54 : 78), el('div.placa-txt', null, el('span.placa-nome', null, p.name), score), badge);
     return { e, score, badge, v: undefined, done: 0, out: false };
   }
   function buildHud(s) {
     plates = new Map(); arrived = 0; anchors = new Map(); teamEls = null;
     const { rows, teams } = s; const left = el('div.hud-lado'); const right = el('div.hud-lado.direita');
     const n = el('b'); clock = { e: el('div.relogio', { role: 'timer' }, el('i.relogio-tampa'), n), n, last: null };
-    for (const r of rows) { const q = plate(r.player); plates.set(r.player.slot, q); anchors.set(r.player.slot, q.e); }
+    for (const r of rows) { const q = plate(r.player, rows.length > 6); plates.set(r.player.slot, q); anchors.set(r.player.slot, q.e); }
     if (teams) {
       teamEls = teams.map((t, i) => {
         const b = el('b.time-pontos', null, '0'); const box = el('div.time', null, t.map((p) => plates.get(p.slot) && plates.get(p.slot).e));
@@ -59,7 +59,7 @@ export function createScreens(root, on) {
       });
       for (const r of rows) if (!teams.some((t) => t.includes(r.player))) right.append(plates.get(r.player.slot).e);
     } else rows.forEach((r, i) => (i < Math.ceil(rows.length / 2) ? left : right).append(plates.get(r.player.slot).e));
-    hud.replaceChildren(left, clock.e, right); hud.hidden = false; flag(hud, 'em-times', teams);
+    hud.replaceChildren(left, clock.e, right); hud.hidden = false; flag(hud, 'em-times', teams); flag(hud, 'apertado', rows.length > 6);
     anim(hud, [{ transform: 'translateY(-130px)' }, { transform: 'none' }], { duration: 450 });
     paintHud(s, true);
   }

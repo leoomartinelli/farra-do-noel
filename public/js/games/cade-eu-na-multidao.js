@@ -63,7 +63,13 @@ export default {
         }
         while (bi < 2) bell(bs[bi++]);
         // placar de sinos
-        const w = 280; for (const s of list) { const x = 960 + (s.i - (n - 1) / 2) * (w + 14) - w / 2; g.fillStyle = s.p.color; g.beginPath(); g.roundRect(x, 140, w, 60, 26); g.fill(); art.text(g, s.p.name, x + 16, 171, 28, { align: 'left' }); for (let k = 0; k < NEED; k++) { if (k < s.bells) art.prop(g, 'sino', x + w - 98 + k * 34, 169, 34); else { g.fillStyle = 'rgba(40,20,60,.3)'; g.beginPath(); g.arc(x + w - 98 + k * 34, 170, 11, 0, 7); g.fill(); } } }
+        const w = Math.min(280, 1860 / n - 14); const alto = n > 6; // muita gente: nome em cima, sinos embaixo
+        for (const s of list) {
+          const x = 960 + (s.i - (n - 1) / 2) * (w + 14) - w / 2; const bx = alto ? x + w / 2 - 34 : x + w - 98; const by = alto ? 184 : 169;
+          g.fillStyle = s.p.color; g.beginPath(); g.roundRect(x, alto ? 134 : 140, w, alto ? 70 : 60, 26); g.fill();
+          if (alto) art.text(g, s.p.name, x + w / 2, 155, 24); else art.text(g, s.p.name, x + 16, 171, 28, { align: 'left' });
+          for (let k = 0; k < NEED; k++) { if (k < s.bells) art.prop(g, 'sino', bx + k * 34, by, alto ? 28 : 34); else { g.fillStyle = 'rgba(40,20,60,.3)'; g.beginPath(); g.arc(bx + k * 34, by + 1, alto ? 9 : 11, 0, 7); g.fill(); } }
+        }
       },
     };
   },

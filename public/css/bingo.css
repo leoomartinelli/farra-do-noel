@@ -16,3 +16,5 @@
 .bingo-botoes{position:absolute;right:48px;bottom:18px;display:flex;gap:22px;justify-content:flex-end;pointer-events:auto}
 #ui .bingo-ui.fim .bingo-botoes{left:0;right:0;bottom:auto;top:470px;justify-content:center}
 @media (prefers-reduced-motion:reduce){#ui .bingo-ui.grito .bingo-aviso{animation:none}}
+/* muita gente: a mesa usa a tela toda, o botão sobe */
+.bingo-ui.cheio:not(.fim) .bingo-botoes{bottom:auto;top:176px}

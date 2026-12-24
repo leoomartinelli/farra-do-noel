@@ -1,6 +1,7 @@
 // Lobby: QR code, vagas, regras da partida e o botão JOGAR. update() só mexe no que mudou.
 import { el, text, flag, attr, big, anim, setFace } from './dom.js';
-import { COLORS } from '../core/art.js';
+import { CORES } from '../core/art.js';
+import { MAX_JOGO, MAX_BINGO } from '../core/tournament.js';
 
 const CATS = [['corrida', 'Corrida'], ['sobrevivencia', 'Sobreviver'], ['arena', 'Batalha'], ['reflexo', 'Reflexo'], ['habilidade', 'Habilidade'], ['mente', 'Cabeça']];
 const ROUNDS = [3, 5, 10, 15, 20];
@@ -35,17 +36,18 @@ export function createLobby({ btn, on, anchor }) {
   const join = el('section.cartao.com-neve.entrar', null, el('h2', null, 'Entre pelo celular'), netOn, netOff);
 
   // ----- vagas -----
-  const slots = COLORS.map((cor, i) => {
+  const slots = CORES.map((cor, i) => {
     const pic = el('div.rosto', { style: { '--t': '132px' } }); const name = el('div.vaga-nome'); const sub = el('div.vaga-sub');
     const kick = btn('tirar', '×', () => on.kick(i), { 'aria-label': 'Remover jogador' });
     const e = el('div.vaga', { style: { '--cor': cor } }, pic, name, sub, el('div.coroa', { 'aria-hidden': 'true' }, '👑'), kick);
     anchor(i, e);
     return { e, pic, name, sub, kick, who: null };
   });
+  const vagas = el('div.vagas', null, slots.map((q) => q.e));
   const who = el('h2.quantos'); const hint = el('p.dica-jogar');
   const play = btn('jogar', null, () => on.start()); const playTxt = big('span', 'JOGAR'); play.append(playTxt);
   const resume = btn('continuar', null, () => on.resume && on.resume()); const resumeTxt = el('span'); resume.append(resumeTxt);
-  const centre = el('section.meio', null, who, el('div.vagas', null, slots.map((q) => q.e)), play, resume, hint);
+  const centre = el('section.meio', null, who, vagas, play, resume, hint);
 
   // ----- regras -----
   // aria-disabled em vez de disabled: o botão no limite não perde o foco (senão o próximo Enter iniciaria o jogo)
@@ -56,8 +58,8 @@ export function createLobby({ btn, on, anchor }) {
   const robots = () => s.players.filter((p) => p.bot).length; const humans = () => s.players.length - robots();
   const rounds = stepper('Rodadas', () => s.settings.rounds, (n) => set('rounds', n), () => 1, () => 50);
   const chips = ROUNDS.map((n) => ({ n, b: btn('ficha', String(n), () => set('rounds', n), { 'aria-label': n + ' rodadas' }) }));
-  const people = stepper('Pessoas até', () => s.settings.maxPlayers, (n) => set('maxPlayers', n), () => 1, () => 6);
-  const bots = stepper('Robôs', robots, (n) => set('bots', n), () => 0, () => Math.max(0, s.settings.maxPlayers - humans()));
+  const people = stepper('Pessoas até', () => s.settings.maxPlayers, (n) => set('maxPlayers', n), () => 1, () => MAX_JOGO);
+  const bots = stepper('Robôs', robots, (n) => set('bots', n), () => 0, () => Math.max(0, s.limite - humans()));
   const toggle = (label, k) => { const b = btn('chave', null, () => set(k, !s.settings[k]), { role: 'switch' }); b.append(el('span.rotulo', null, label), el('i.trilho', null, el('i.bolinha'))); return { b, k }; };
   const toggles = [toggle('Final vale o dobro', 'finalDouble'), toggle('Música', 'music'), toggle('Sons', 'sound')];
   const countOf = (id) => s.games.filter((g) => g.category === id).length;
@@ -82,7 +84,7 @@ export function createLobby({ btn, on, anchor }) {
   const premio = grupo('Quem ganha?', 'bingoPremio', [['ambos', 'As duas'], ['linha', 'Linha'], ['cheia', 'Cheia']]);
   const ritmo = grupo('Ritmo', 'bingoRitmo', [['calmo', 'Calmo'], ['normal', 'Normal'], ['rapido', 'Rápido']]);
   const voz = grupo('Locutor', 'bingoVoz', [['vovo', 'Vovô'], ['moca', 'Moça'], ['muda', 'Sem voz']]);
-  const bots2 = stepper('Robôs', robots, (n) => set('bots', n), () => 0, () => Math.max(0, s.settings.maxPlayers - humans()));
+  const bots2 = stepper('Robôs', robots, (n) => set('bots', n), () => 0, () => Math.max(0, s.limite - humans()));
   const chaves2 = [toggle('Lembrar esquecidos', 'bingoAjuda'), toggle('Música', 'music'), toggle('Sons', 'sound')];
   const rulesB = el('section.cartao.com-neve.regras.regras-bingo', null, premio.e, ritmo.e, voz.e, bots2.e, el('div.chaves', null, chaves2.map((x) => x.b)));
   const abas = [['jogos', 'Minijogos'], ['bingo', 'Bingo']].map(([v, nome]) => ({ v, b: btn('aba', nome, () => set('modo', v), { role: 'tab' }) }));
@@ -93,10 +95,14 @@ export function createLobby({ btn, on, anchor }) {
     s = next;
     const has = !!s.url; flag(join, 'offline', !has);
     if (has) { if (lastQr !== s.qrSvg) { lastQr = s.qrSvg; qr.innerHTML = s.qrSvg; } text(addr, s.url.replace(/^http:\/\//, '')); flag(addr, 'longo', s.url.length > 26); }
-    let free = Math.max(0, s.settings.maxPlayers - s.players.length);
+    let free = Math.max(0, s.limite - s.players.length);
+    // mostra só as vagas que cabem: poucas pessoas, cartões grandes; muita gente, cartões menores
+    const alto = Math.max(-1, ...s.players.map((p) => p.slot)) + 1; const vis = s.limite <= 6 ? 6 : s.limite <= MAX_JOGO ? s.limite : Math.min(MAX_BINGO, Math.max(12, alto + (free ? 1 : 0)));
+    vagas.dataset.n = vis <= 6 ? 6 : vis <= 12 ? 12 : vis <= 20 ? 20 : 30;
     slots.forEach((q, i) => {
       const p = s.players.find((o) => o.slot === i); const id = p ? (p.bot ? 'bot' : 'gente') : '';
       const closed = !p && free <= 0; if (!p) free--;
+      q.e.hidden = i >= vis && !p;
       setFace(q.pic, p, 132);
       flag(q.e, 'cheia', p); flag(q.e, 'fechada', closed); flag(q.e, 'robo', p && p.bot); flag(q.e, 'lider', p && !p.bot && s.vip === i); flag(q.e, 'caiu', p && !p.bot && p.online === false);
       text(q.name, p ? p.name : closed ? 'Fechada' : 'Vaga livre');
@@ -106,7 +112,7 @@ export function createLobby({ btn, on, anchor }) {
       q.who = id;
     });
     first = false;
-    text(who, s.players.length ? `Na festa: ${s.players.length} de ${s.settings.maxPlayers}` : 'Quem vem brincar?');
+    text(who, s.players.length ? `Na festa: ${s.players.length} de ${s.limite}` : 'Quem vem brincar?');
     flag(play, 'esperando', !s.players.length);
     const bingo = s.settings.modo === 'bingo'; rules.hidden = bingo; rulesB.hidden = !bingo; for (const a of abas) attr(a.b, 'aria-selected', (a.v === 'bingo') === bingo);
     text(playTxt, bingo ? 'BINGO!' : 'JOGAR'); premio.paint(); ritmo.paint(); voz.paint(); bots2.paint(); for (const c of chaves2) attr(c.b, 'aria-checked', s.settings[c.k] !== false);

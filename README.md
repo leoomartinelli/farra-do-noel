@@ -1,6 +1,6 @@
 # 🎄 Farra do Noel
 
-Party game em 2D para a família: o computador é a TV, cada celular é um controle. De 1 a 6 jogadores, 50 minijogos.
+Party game em 2D para a família: o computador é a TV, cada celular é um controle. 50 minijogos para até 10 pessoas e bingo para até 30.
 
 **👉 Baixe pronto para Windows e Mac: https://leoomartinelli.github.io/farra-do-noel/** (não precisa instalar nada)
 
@@ -16,13 +16,13 @@ Party game em 2D para a família: o computador é a TV, cada celular é um contr
 Teclas na TV: **Enter** começa/pula, **P** ou **Esc** pausa, **F** tela cheia.
 
 ## Bingo
-Na tela inicial, clique na aba **Bingo**. O Papai Noel entrega uma folha para cada um; no celular dá para trocar quantas vezes quiser até achar a folha da sorte e tocar em **É essa!**. Os números são segredo: na TV as folhas ficam viradas e só os bichinhos aparecem, reagindo a cada bola (às vezes eles disfarçam!) e tremendo quando falta pouco. A folha campeã é mostrada no fim. O locutor canta os números e cada um marca a sua folha no celular. Quando a folha fecha, aparece um botão gigante **BINGO!** no celular: é só apertar para o jogo dar o grito. O sorteio não espera: se demorar, outra pessoa pode gritar antes!
+Até 30 pessoas. Na tela inicial, clique na aba **Bingo**. O Papai Noel entrega uma folha para cada um; no celular dá para trocar quantas vezes quiser até achar a folha da sorte e tocar em **É essa!**. Os números são segredo: na TV as folhas ficam viradas e só os bichinhos aparecem, reagindo a cada bola (às vezes eles disfarçam!) e tremendo quando falta pouco. A folha campeã é mostrada no fim. O locutor canta os números e cada um marca a sua folha no celular. Quando a folha fecha, aparece um botão gigante **BINGO!** no celular: é só apertar para o jogo dar o grito. O sorteio não espera: se demorar, outra pessoa pode gritar antes!
 - Prêmio: linha, cartela cheia ou as duas. Ritmo: calmo, normal ou rápido. Locutor: vovô, moça ou sem voz.
 - Quem fecha com a mesma bola e aperta em até 4 segundos depois do primeiro grito empata. Número esquecido brilha no celular (dá para desligar).
 - O sorteio usa o gerador criptográfico do navegador, e a ordem das bolas só é sorteada depois que todas as folhas estão travadas.
 
 ## Pontuação dos minijogos
-1º a 6º lugar: 10, 7, 5, 3, 2, 1. Bônus por vitórias seguidas (+1, +2) e de virada para quem está em último (+3). A última rodada vale o dobro. Nenhum jogo repete até todos saírem.
+Até 6 pessoas: 10, 7, 5, 3, 2, 1. De 7 a 10 pessoas: 12, 10, 8, 7, 6, 5, 4, 3, 2, 1. Bônus por vitórias seguidas (+1, +2) e de virada para quem está em último (+3). A última rodada vale o dobro. Nenhum jogo repete até todos saírem.
 
 ## Se der problema
 - **O celular não abre a página:** confirme que está no mesmo Wi-Fi (nem 4G/5G, nem rede de visitantes, que costuma isolar aparelhos). Se o computador perguntar se permite conexões do Node, clique em **Permitir**.

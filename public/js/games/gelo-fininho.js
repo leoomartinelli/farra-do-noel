@@ -25,7 +25,7 @@ export default {
     const live = [];
     return {
       update(dt) {
-        const crack = Math.max(0.45, 1.0 - ctx.time * 0.012);
+        const crack = Math.max(0.45, 1.0 - ctx.time * 0.012) * (1 + Math.max(0, all.length - 6) * 0.35); // muita gente pisa mais: racha mais devagar
         live.length = 0;
         for (const s of all) {
           if (ctx.isOut(s.p)) { s.fall += dt; continue; }

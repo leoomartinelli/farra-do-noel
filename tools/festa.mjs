@@ -1,4 +1,4 @@
-// Teste de ponta a ponta: TV real + 6 celulares (WebSocket) mexendo sem parar por um campeonato inteiro.
+// Teste de ponta a ponta: TV real + 10 celulares (WebSocket) mexendo sem parar por um campeonato inteiro.
 // uso: node tools/festa.mjs [rodadas=50] ; acelera introdução e resultado, joga os minijogos em tempo real x VEL (env, padrão 1)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -10,16 +10,16 @@ srv.stderr.on('data', (d) => console.log('SERVIDOR:', String(d)));
 const port = await new Promise((r) => srv.stdout.on('data', (d) => { const m = /localhost:(\d+)/.exec(d); if (m) r(m[1]); }));
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-gpu', '--use-angle=metal'] });
 let errors = 0;
-const phones = Array.from({ length: 6 }, (_, i) => {
+const phones = Array.from({ length: 10 }, (_, i) => {
   const ws = new WebSocket(`ws://localhost:${port}/ws`); const ph = { ws, layout: null, n: 0 };
-  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', id: 'teste' + i, name: ['Vovó', 'Tio Zé', 'Bia', 'Léo', 'Mamãe', 'Papai'][i], char: ['noel', 'rena', 'neve', 'duende', 'pinguim', 'biscoito'][i] })));
+  ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', id: 'teste' + i, name: ['Vovó', 'Tio Zé', 'Bia', 'Léo', 'Mamãe', 'Papai', 'Tia Célia', 'Vô Antônio', 'Duda', 'Maria Clara'][i], char: ['noel', 'rena', 'neve', 'duende', 'pinguim', 'biscoito', 'urso', 'anjo', 'noel', 'rena'][i] })));
   ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'layout') ph.layout = m.layout; });
   return ph;
 });
 const wiggle = setInterval(() => phones.forEach((p, i) => { // dedos inquietos
   if (p.ws.readyState !== 1) return; p.n++;
   const a = Math.sin(p.n * 0.07 + i) * 4; p.ws.send(Buffer.from([Math.cos(a) * 120, Math.sin(a) * 120, (p.n + i) % 9 < 3 ? 1 : (p.n + i) % 31 === 0 ? 2 : 0].map((v) => v & 255)));
-  if (p.layout?.kind === 'choice' && p.n % 40 === i * 5) p.ws.send(JSON.stringify({ t: 'ev', k: 'choice', v: p.n % p.layout.options.length }));
+  if (p.layout?.kind === 'choice' && p.n % 40 === i * 4) p.ws.send(JSON.stringify({ t: 'ev', k: 'choice', v: p.n % p.layout.options.length }));
 }), 33);
 try {
   const pg = await b.newPage({ viewport: { width: 1920, height: 1080 } });

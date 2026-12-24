@@ -79,7 +79,7 @@ export default {
           g.strokeStyle = '#ffb3bd'; g.lineWidth = 6; g.beginPath(); g.moveTo(fx1 + nx, fy1 + ny); g.lineTo(bx, by); g.lineTo(fx1 - nx, fy1 - ny); g.stroke();
           if (s.cd <= 0) { g.fillStyle = s.p.color; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(bx, by, 17, 0, 7); g.fill(); g.stroke(); }
           if (s.load) { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(s.x + 62, GY - 88, 28, 130, 14); g.fill(); g.fillStyle = s.pw > 0.8 ? '#ff5a5f' : s.p.color; const h = 118 * s.pw; g.beginPath(); g.roundRect(s.x + 68, GY + 36 - h, 16, h, 8); g.fill(); }
-          art.text(g, `${s.p.name}  ${ctx.score(s.p)}`, s.x, GY + 78, 36, { color: s.p.color });
+          art.text(g, n > 6 ? s.p.name : `${s.p.name}  ${ctx.score(s.p)}`, s.x, GY + 78, n > 6 ? 28 : 36, { color: s.p.color });
         }
         for (const b of shots) { g.fillStyle = b.s.p.color; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(b.x, b.y, 22, 0, 7); g.fill(); g.stroke(); }
       },

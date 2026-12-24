@@ -4,6 +4,7 @@ import { topdown, separate, keepIn, steer, damp, clamp } from '../core/kit.js';
 const X0 = 70; const Y0 = 180; const X1 = 1850; const Y1 = 1030; const PR = 165; const R = 36; const FEAR = 235;
 const SPOTS = [[X0, 400], [X1, 810], [X1, 400], [X0, 810]]; // currais nas bordas
 const SPOTS6 = [370, 960, 1550].flatMap((x) => [[x, Y0 - 5], [x, Y1 + 5]]);
+const SPOTS10 = [200, 580, 960, 1340, 1720].flatMap((x) => [[x, Y0 - 5], [x, Y1 + 5]]);
 
 /** desenho em camada com contorno escuro, no mesmo traço dos personagens */
 function inked(art, w, h, draw, r = 5) {
@@ -24,7 +25,7 @@ export default {
   minPlayers: 1,
   controls: { kind: 'stick' },
   create(ctx) {
-    const { art, fx, sfx } = ctx; const n = ctx.players.length; const spots = n <= 2 ? SPOTS.slice(0, 2) : n <= 4 ? SPOTS.slice(0, 4) : SPOTS6; const mix = ctx.shuffle(spots);
+    const { art, fx, sfx } = ctx; const n = ctx.players.length; const spots = n <= 2 ? SPOTS.slice(0, 2) : n <= 4 ? SPOTS.slice(0, 4) : n <= 6 ? SPOTS6 : SPOTS10; const mix = ctx.shuffle(spots);
     const all = ctx.players.map((p, i) => { const [hx, hy] = mix[i]; const cx = n > 4 ? hx : 960; const m = Math.hypot(cx - hx, 610 - hy); return { p, hx, hy, x: hx + (cx - hx) / m * 260, y: hy + (610 - hy) / m * 230, vx: 0, vy: 0, face: hx > 960 ? -1 : 1, tgt: null, think: 0, sq: 0, glow: 0, ex: 0, ey: 0 }; });
     const order = all.slice(); const N = 5 + n * 2; let final = false;
     const deer = Array.from({ length: N }, () => { const d = { x: 0, y: 0, vx: 0, vy: 0, face: 1, gold: false, in: 0, wa: ctx.rand(6), wt: 0, ph: ctx.rand(6), k: 0, home: null, scared: 0, by: null }; put(d); d.k = 1; return d; }); const items = []; for (const s of all) items.push({ s, d: null, y: 0 }); for (const d of deer) items.push({ s: null, d, y: 0 });

@@ -82,7 +82,7 @@ export default {
           g.fillStyle = s.p.color; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(x, y - 18, 17, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#eef6ff'; g.lineWidth = 8; g.beginPath(); g.arc(x - 11, y + 12, 12, 0, 3.3); g.moveTo(x + 1, y + 12); g.lineTo(x, y); g.stroke();
           s.bag.forEach((k, i) => { g.save(); g.translate(x + (i - 1) * 24, y + 52 + (i % 2) * 14); g.rotate(-1.3 + Math.sin(ctx.time * 12 + i) * 0.15); const w = FISH[k].w * 0.85; g.drawImage(pics[k], -w / 2, -w * 0.32, w, w * 0.65); g.restore(); });
           if (s.boot > 0) art.prop(g, 'bota', x, y + 44, 86, { angle: Math.sin(ctx.time * 7) * 0.2 });
-          art.text(g, s.p.name, s.x - 6, TOP - 14, 32, { color: s.p.color }); art.text(g, ctx.score(s.p), s.x + 76, TOP - 104, 48, { color: s.p.color });
+          art.text(g, s.p.name, s.x - 6, TOP - 14, n > 6 ? 27 : 32, { color: s.p.color }); if (n <= 6) art.text(g, ctx.score(s.p), s.x + 76, TOP - 104, 48, { color: s.p.color });
         }
       },
     };

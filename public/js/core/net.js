@@ -3,7 +3,7 @@ export function createNet() {
   const on = {};
   const emit = (k, ...a) => on[k] && on[k](...a);
   // entrada crua por vaga: estado atual + "travas" de toque (não perde toque rápido entre dois quadros)
-  const raw = Array.from({ length: 6 }, () => ({ x: 0, y: 0, a: false, b: false, aHit: false, bHit: false, choice: -1 }));
+  const raw = Array.from({ length: 30 }, () => ({ x: 0, y: 0, a: false, b: false, aHit: false, bHit: false, choice: -1 }));
   let ws; let dead = false; let queue = [];
 
   function connect() {

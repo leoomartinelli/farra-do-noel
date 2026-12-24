@@ -2,6 +2,7 @@
 import { topdown, separate, steer, damp, sweep, clamp } from '../core/kit.js';
 
 const SPOTS = { 4: [[370, 330], [1550, 330], [370, 920], [1550, 920]], 5: [[330, 330], [960, 330], [1590, 330], [560, 920], [1360, 920]], 6: [[330, 330], [960, 330], [1590, 330], [330, 920], [960, 920], [1590, 920]] };
+const muitos = (n) => [Math.ceil(n / 2), Math.floor(n / 2)].flatMap((k, l) => Array.from({ length: k }, (_, i) => [960 + (i - (k - 1) / 2) * (k > 4 ? 380 : 460), l ? 920 : 330])); // 7 a 10 pessoas
 const FW = 250; const FH = 160; const ZR = 105; // lareira e tapete
 
 export default {
@@ -10,7 +11,7 @@ export default {
   category: 'arena', win: 'score', duration: 50, minPlayers: 1,
   controls: { kind: 'stick', a: 'Encontrão' },
   create(ctx) {
-    const { art, fx, sfx } = ctx; const n = ctx.players.length; const spots = ctx.shuffle(SPOTS[Math.max(4, n)]);
+    const { art, fx, sfx } = ctx; const n = ctx.players.length; const spots = ctx.shuffle(n > 6 ? muitos(n) : SPOTS[Math.max(4, n)]);
     const homes = spots.map(([x, y], i) => ({ x, y, zy: y + 62, p: ctx.players[i] || null, color: ctx.players[i] ? ctx.players[i].color : '#b9a58c', socks: ctx.players[i] ? 3 : 4, alarm: 0, pop: 0 }));
     const all = ctx.players.map((p, i) => ({ p, home: homes[i], x: homes[i].x, y: homes[i].zy + 20, vx: 0, vy: 0, face: 1, bag: [], grab: 0, dash: 0, cd: 0, stun: 0, safe: 0, sq: 0, think: 0, tx: 960, ty: 620, want: 2, wob: ctx.rand(6), goal: null }));
     for (const s of all) ctx.setScore(s.p, 3);

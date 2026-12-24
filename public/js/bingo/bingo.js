@@ -1,6 +1,7 @@
 // Modo Bingo na TV: entrega das folhas, troca, sorteio narrado, marcação pelos celulares e o grito de BINGO.
 // A TV é o juiz: guarda folhas, bolas e marcas. O celular só mostra e pede.
-import { art, COLORS } from '../core/art.js';
+import { art, COLORS, CORES } from '../core/art.js';
+import { MAX_BINGO } from '../core/tournament.js';
 import { clamp, damp } from '../core/kit.js';
 import { el, big, text } from '../ui/dom.js';
 import { LETRAS, LIVRE, PREMIOS, bolas, folhaInedita, venceu, faltam, letraDe, sorteia } from './regras.js';
@@ -75,7 +76,8 @@ function criaLocutor(audio, cfg) {
 
 export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaPartida }) {
   const sfx = (n) => audio.sfx(n); const loc = criaLocutor(audio, cfg);
-  const fichas = COLORS.map(desenhaFicha); const mini = COR.map(bolinha);
+  const guarda = (f) => { const m = []; return (slot) => m[slot] || (m[slot] = f(CORES[slot])); }; // só desenha a cor de quem está jogando
+  const ficha = guarda(desenhaFicha); const costa = guarda(desenhaCostas); const mini = COR.map(bolinha);
   let fase = ''; let t = 0; let clock = 0; let js = []; let ordem = []; let saidas = []; let premios = []; let premio = 0; let bola = null; let espera = 0; let vencedores = []; let festaT = 0; let porUm = false; let desafio = 0; let quadro = null;
   const placar = new Map(); // vitórias da noite, por pessoa
   const chave = (p) => (p.bot ? 'robo' + p.slot : p.id);
@@ -92,10 +94,10 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
   });
 
   // ---------- botões por cima do canvas ----------
-  const caixa = el('div.bingo-ui'); const aviso = big('div.bingo-aviso', ''); const quem = big('div.bingo-nome', ''); const nomes = () => vencedores.map((v) => v.p.name).join(' e ');
+  const caixa = el('div.bingo-ui'); const aviso = big('div.bingo-aviso', ''); const quem = big('div.bingo-nome', ''); const nomes = () => { const l = vencedores.map((v) => v.p.name); return l.length > 3 ? `${l[0]}, ${l[1]} e mais ${l.length - 2}` : l.length === 3 ? `${l[0]}, ${l[1]} e ${l[2]}` : l.join(' e '); };
   const comecar = btn('botao.verde.enorme', 'Começar o sorteio', () => comando('start')); const nova = btn('botao.verde.enorme', 'Nova partida', () => novaPartida()); const menu = btn('botao.claro', 'Menu', () => sair());
   const barra = el('div.bingo-botoes', null, comecar, nova, menu); caixa.append(aviso, quem, barra);
-  const pintaUi = () => { text(quem, fase === 'festa' ? nomes() : ''); caixa.classList.toggle('grito', fase === 'festa'); caixa.classList.toggle('fim', fase === 'fim'); comecar.hidden = fase !== 'escolha'; nova.hidden = fase !== 'fim'; menu.hidden = fase !== 'fim'; };
+  const pintaUi = () => { caixa.classList.toggle('cheio', js.length > 7); text(quem, fase === 'festa' ? nomes() : ''); caixa.classList.toggle('grito', fase === 'festa'); caixa.classList.toggle('fim', fase === 'fim'); comecar.hidden = fase !== 'escolha'; nova.hidden = fase !== 'fim'; menu.hidden = fase !== 'fim'; };
 
   // ---------- celulares ----------
   const vale = () => premios[premio];
@@ -106,17 +108,31 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
   const mandaTodos = () => js.forEach(manda);
 
   // ---------- lugares na tela ----------
-  const vaga = (k) => { const n = js.length; const e = Math.min(1, 1840 / n / FW * 0.94, 0.86); return { x: 960 + (k - (n - 1) / 2) * Math.min(1840 / n, 420), y: 615, s: e, r: 0 }; };
-  const lugar = (k) => 960 + (k - (js.length - 1) / 2) * 300;
-  const rodape = (k) => ({ x: lugar(k), y: 900, s: 0, r: 0 }); // no sorteio, a folha é guardada pelo bichinho
+  const passoEntrega = () => Math.min(0.45, 4.5 / js.length);
+  /** mesa: até 7 numa fileira só; depois 2 ou 3 fileiras com folhas menores */
+  const vaga = (k) => {
+    if (js.length > 7) {
+      const fil = js.length <= 16 ? 2 : 3; const cols = Math.ceil(js.length / fil); const l = Math.floor(k / cols); const nl = Math.min(cols, js.length - l * cols); const px = Math.min(1840 / cols, 300); const h = 728 / fil;
+      const s = Math.min((h - 62) / FH, px * 0.9 / FW); return { x: 960 + (k % cols - (nl - 1) / 2) * px, y: 338 + l * h + FH * s / 2, s, r: 0, px };
+    }
+    const n = js.length; const e = Math.min(1, 1840 / n / FW * 0.94, 0.86); return { x: 960 + (k - (n - 1) / 2) * Math.min(1840 / n, 420), y: 615, s: e, r: 0 };
+  };
+  /** no sorteio: os bichinhos numa fileira (até 10) ou em duas (até 30). u = tamanho em relação ao normal */
+  const lugar = (k) => {
+    const n = js.length; if (n <= 6) return { x: 960 + (k - (n - 1) / 2) * 300, y: 962, px: 300, u: 1 };
+    if (n <= 10) return { x: 960 + (k - (n - 1) / 2) * 186, y: 975, px: 186, u: 0.78 };
+    const cols = Math.ceil(n / 2); const l = k < cols ? 0 : 1; const nl = l ? n - cols : cols; const px = Math.min(1850 / cols, 186);
+    return { x: 960 + ((l ? k - cols : k) - (nl - 1) / 2) * px, y: l ? 1024 : 868, px, u: n <= 20 ? 0.62 : 0.56 };
+  };
+  const etiqueta = (g, p, x, y, max) => { const e = Math.min(1, max / (p.name.length * 17 + 44)); g.save(); g.translate(x, y); g.scale(e, e); art.nameTag(g, p, 0, 0); g.restore(); };
+  const rodape = (k) => ({ x: lugar(k).x, y: lugar(k).y - 62, s: 0, r: 0 }); // no sorteio, a folha é guardada pelo bichinho
   const alvo = (k) => (fase === 'entrega' || fase === 'escolha' ? vaga(k) : rodape(k));
 
   function daFolha(j, primeira) {
-    if (j.f) voando.push({ img: costas[j.p.slot], x: j.f.x, y: j.f.y, s: j.f.s, r: j.f.r, vx: (sorteia(2) ? 1 : -1) * 500, vy: -500, t: 0 });
+    if (j.f) voando.push({ img: costa(j.p.slot), x: j.f.x, y: j.f.y, s: j.f.s, r: j.f.r, vx: (sorteia(2) ? 1 : -1) * 500, vy: -500, t: 0 });
     j.folha = folhaInedita(js.map((o) => o.folha).filter(Boolean)); j.img = desenhaFolha(j.folha, j.p.color); j.marcas = new Set(); j.fid++;
     j.f = { x: 960, y: 300, s: 0.15, r: -4 }; j.voo = primeira ? 0 : 0.001; j.chegou = false;
   }
-  const costas = COLORS.map(desenhaCostas);
   // ---------- reações dos bichinhos (com blefe, para ninguém ter certeza de quem marcou) ----------
   const BLEFE = 25; // % das vezes em que o bichinho disfarça
   const reage = (j, tipo, em = 0) => { j.vem = { tipo, em }; };
@@ -155,7 +171,7 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
     if (!j.pode || vencedores.includes(j) || !(fase === 'sorteio' || (fase === 'festa' && festaT < JANELA))) return false;
     j.pode = false; j.casas = venceu(j.marcas, vale()); vencedores.push(j); if (fase === 'sorteio') festa(); else { pintaUi(); mandaTodos(); } fogos(j); return true;
   }
-  function fogos(j) { const r = { x: lugar(js.indexOf(j)), y: 900 }; fx.burst(r.x, r.y - 60, { type: 'confete', count: 60, speed: 700, colors: COLORS }); fx.ring(r.x, r.y, j.p.color, 260); }
+  function fogos(j) { const r = lugar(js.indexOf(j)); r.y -= 62 * r.u; fx.burst(r.x, r.y - 60, { type: 'confete', count: 60, speed: 700, colors: COLORS }); fx.ring(r.x, r.y, j.p.color, 260); }
   function festa() {
     fase = 'festa'; festaT = 0; bola && (bola.sai = true); audio.music('podio'); sfx('vence'); fx.shake(14, 0.5); fx.flash('#fff3c0', 0.4); fx.confettiRain(6);
     text(aviso, 'BINGO!'); pintaUi(); const k = vale() === 'linha' ? 'linha' : 'bingo'; loc.fala(k, AVISOS[k]); mandaTodos();
@@ -200,7 +216,7 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
     t += dt; clock += dt;
     // folhas voando até o lugar
     js.forEach((j, k) => {
-      if (fase === 'entrega' && t < 1.2 + k * 0.45) return; // Noel entrega uma por uma
+      if (fase === 'entrega' && t < 1.2 + k * passoEntrega()) return; // Noel entrega uma por uma
       if (!j.voo) { j.voo = 0.001; sfx('whoosh'); } j.voo += dt;
       const a = alvo(k); const v = fase === 'entrega' || !j.chegou ? 5.5 : 7;
       j.f.x = damp(j.f.x, a.x, v, dt); j.f.y = damp(j.f.y, a.y, v, dt); j.f.s = damp(j.f.s, a.s, v, dt); j.f.r = damp(j.f.r, a.r, v, dt);
@@ -217,7 +233,7 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
     for (const j of js) { j.reacT = Math.max(0, j.reacT - dt); if (j.vem && (j.vem.em -= dt) <= 0) { j.reac = j.vem.tipo; j.reacT = 1.7; j.vem = null; } }
     if (bola) bola.t += dt;
 
-    if (fase === 'entrega') { if (t > 1.6 + js.length * 0.45 + 1 && !loc.falando) escolher(); } else if (fase === 'escolha') {
+    if (fase === 'entrega') { if (t > 2.6 + js.length * passoEntrega() && !loc.falando) escolher(); } else if (fase === 'escolha') {
       for (const j of js) if (automatico(j) && !j.pronto) { j.pensa -= dt; if (j.pensa <= 0) { if (j.trocas < 2 && sorteia(3) === 0) { daFolha(j); j.trocas++; j.pensa = 1.5 + sorteia(200) / 100; } else { j.pronto = true; mandaTodos(); } } }
       if (js.every((j) => j.pronto)) { desafio += dt; if (desafio > 0.9 && !loc.falando) valer(); } else desafio = 0;
     } else if (fase === 'sorteio') {
@@ -243,12 +259,12 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
   function draw(g) {
     art.background(g, 'sala', clock); const mesa = fase === 'entrega' || fase === 'escolha';
     if (mesa) {
-      const joga = fase === 'entrega' && t > 1 && t < 1.4 + js.length * 0.45; art.player(g, { color: '#e2344b', char: 'noel' }, 960, 400, { size: 230, anim: joga ? 'win' : 'idle', t: clock });
+      const joga = fase === 'entrega' && t > 1 && t < 1.4 + js.length * passoEntrega(); const cheio = js.length > 7; art.player(g, { color: '#e2344b', char: 'noel' }, 960, cheio ? 318 : 400, { size: cheio ? 185 : 230, anim: joga ? 'win' : 'idle', t: clock });
     } else {
       g.drawImage(globo, G.x - 260, G.y - 240);
       for (const b of soltas) g.drawImage(mini[b.c], b.x - 26, b.y - 26);
       if (quadro) g.drawImage(quadro, Q.x, Q.y);
-      art.text(g, fase === 'fim' ? `Parabéns, ${nomes()}!` : vale() === 'linha' ? 'Valendo: UMA LINHA' : 'Valendo: CARTELA CHEIA', Q.x + Q.w / 2, 76, 58, { color: '#ffd34e' });
+      art.text(g, fase === 'fim' ? `Parabéns, ${nomes()}!` : vale() === 'linha' ? 'Valendo: UMA LINHA' : 'Valendo: CARTELA CHEIA', Q.x + Q.w / 2, 76, fase === 'fim' && nomes().length > 20 ? 44 : 58, { color: '#ffd34e' });
       art.text(g, `Bola ${saidas.length} de 75`, 330, 76, 44);
       if (bola) { // sai do globo, cresce, e encolhe quando a próxima vem
         const k = clamp(bola.t / 0.55, 0, 1); const e = fx.ease.back(k); const s = 0.95 * e; const y = G.y + 200 * (1 - k);
@@ -261,23 +277,27 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
       if (!j.f || (!j.voo && fase === 'entrega')) return;
       const f = j.f;
       if (mesa) {
-        folhaEm(g, costas[j.p.slot], f); const y = f.y + FH / 2 * f.s;
+        folhaEm(g, costa(j.p.slot), f); if (f.px || js.length > 7) { const a = vaga(k); if (j.chegou) { etiqueta(g, j.p, f.x, a.y + FH / 2 * a.s + 50, a.px * 0.96); if (j.pronto) { const q = 74 * Math.min(1, a.s * 2); g.fillStyle = '#1f9d5b'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(f.x, f.y, q * 0.7, 0, 7); g.fill(); g.stroke(); art.text(g, '✓', f.x, f.y + 2, q, { stroke: null }); } else if (j.trocas) art.text(g, `${j.trocas}x`, f.x, f.y, 90 * a.s * 1.4, { color: '#fff' }); } return; }
+        const y = f.y + FH / 2 * f.s;
         if (j.chegou) { art.nameTag(g, j.p, f.x, y + 52); art.text(g, j.pronto ? 'É essa!' : j.trocas ? `Trocou ${j.trocas}x` : 'Escolhendo…', f.x, y + 82, 34, { color: j.pronto ? '#8dffb0' : '#fff' }); }
         return;
       }
-      if (f.s > 0.04) folhaEm(g, costas[j.p.slot], f);
-      const acabou = fase === 'festa' || fase === 'fim'; const ganhou = acabou && vencedores.includes(j); const x = lugar(k); const y = 962;
-      if (ganhou && fase === 'fim') { // só no fim a folha campeã é mostrada, para todo mundo conferir
-        const fx0 = x + (k >= js.length / 2 ? -152 : 152); g.save(); g.translate(fx0, 868); g.rotate(Math.sin(clock * 3) * 0.03); g.scale(0.4, 0.4); g.drawImage(j.img, -FW / 2 - 8, -FH / 2 - 8);
-        for (const c of j.marcas) g.drawImage(fichas[j.casas.includes(c) ? 2 : j.p.slot], casaX(c) - 36, casaY(c) - 36); g.restore();
+      if (f.s > 0.04) folhaEm(g, costa(j.p.slot), f);
+      const acabou = fase === 'festa' || fase === 'fim'; const ganhou = acabou && vencedores.includes(j); const { x, y, u: U, px } = lugar(k); const junto = js.length > 6;
+      if (ganhou && fase === 'fim' && !(junto && vencedores.indexOf(j) > 3)) { // só no fim a folha campeã é mostrada, para todo mundo conferir
+        const m = vencedores.indexOf(j); const so = vencedores.length === 1; const es = !junto ? 0.4 : so ? 0.98 : 0.5; // com muita gente, a folha campeã aparece no lugar do globo
+        const [ox, oy] = !junto ? [x + (k >= js.length / 2 ? -152 : 152), 868] : so ? [G.x, G.y] : [G.x + (m % 2 ? 108 : -108), G.y + (vencedores.length < 3 ? 0 : m < 2 ? -134 : 134)];
+        g.save(); g.translate(ox, oy); g.rotate(Math.sin(clock * 3) * 0.03); g.scale(es, es); g.drawImage(j.img, -FW / 2 - 8, -FH / 2 - 8);
+        for (const c of j.marcas) g.drawImage(ficha(j.casas.includes(c) ? 2 : j.p.slot), casaX(c) - 36, casaY(c) - 36); g.restore();
       }
-      const n = nervos(j); const r = !acabou && j.reacT > 0 ? j.reac : ''; const treme = n ? Math.sin(clock * 62 + k * 2) * (n === 2 ? 5 : 2.5) : 0;
-      art.player(g, j.p, x + treme, y, { size: 184, anim: ganhou || r === 'feliz' ? 'win' : acabou || r === 'triste' ? 'sad' : 'idle', rosto: n && !r ? 'susto' : undefined, t: clock * (n ? 1.8 : 1) + k });
-      if (r === 'feliz') { const u = 1.7 - j.reacT; g.globalAlpha = Math.min(1, j.reacT * 2); art.prop(g, 'estrela', x + 84, 800 - u * 34, 50); art.prop(g, 'estrela', x - 84, 816 - u * 26, 36); g.globalAlpha = 1; }
-      if (r === 'triste') { const u = ((1.7 - j.reacT) * 1.3) % 1; g.globalAlpha = 1 - u; g.drawImage(gota, x + 40, 858 + u * 60, 24, 31); g.drawImage(gota, x - 64, 858 + u * 60, 24, 31); g.globalAlpha = 1; }
-      if (n === 2 && !r) for (let i = 0; i < 2; i++) { const u = (clock * 1.6 + i * 0.5 + k * 0.3) % 1; g.globalAlpha = 1 - u; g.drawImage(gota, x + (i ? 66 : -92) + (i ? u : -u) * 26, 800 - u * 26, 26, 34); g.globalAlpha = 1; }
-      art.nameTag(g, j.p, x, 1010); if (ganhou) art.text(g, 'BINGO!', x, 1046, 38, { color: '#ffd34e' });
-      const v = placar.get(chave(j.p)); if (v && !ganhou) { art.prop(g, 'coroa', x - 22, 1050, 40); art.text(g, v, x + 20, 1050, 34); }
+      const n = nervos(j); const r = !acabou && j.reacT > 0 ? j.reac : ''; const treme = n ? Math.sin(clock * 62 + k * 2) * (n === 2 ? 5 : 2.5) * U : 0;
+      art.player(g, j.p, x + treme, y, { size: 184 * U, anim: ganhou || r === 'feliz' ? 'win' : acabou || r === 'triste' ? 'sad' : 'idle', rosto: n && !r ? 'susto' : undefined, t: clock * (n ? 1.8 : 1) + k });
+      if (r === 'feliz') { const u = 1.7 - j.reacT; g.globalAlpha = Math.min(1, j.reacT * 2); const d = Math.min(84 * U, px * 0.4); art.prop(g, 'estrela', x + d, y - (162 + u * 34) * U, 50 * U); art.prop(g, 'estrela', x - d, y - (146 + u * 26) * U, 36 * U); g.globalAlpha = 1; }
+      if (r === 'triste') { const u = ((1.7 - j.reacT) * 1.3) % 1; g.globalAlpha = 1 - u; g.drawImage(gota, x + 40 * U, y - (104 - u * 60) * U, 24 * U, 31 * U); g.drawImage(gota, x - 64 * U, y - (104 - u * 60) * U, 24 * U, 31 * U); g.globalAlpha = 1; }
+      if (n === 2 && !r) for (let i = 0; i < 2; i++) { const u = (clock * 1.6 + i * 0.5 + k * 0.3) % 1; g.globalAlpha = 1 - u; g.drawImage(gota, x + ((i ? 66 : -92) + (i ? u : -u) * 26) * U, y - (162 + u * 26) * U, 26 * U, 34 * U); g.globalAlpha = 1; }
+      if (junto) etiqueta(g, j.p, x, y + 44, px * 0.97); else art.nameTag(g, j.p, x, 1010);
+      if (ganhou) art.text(g, 'BINGO!', x, junto ? y - 184 * U - 6 : 1046, junto ? 30 : 38, { color: '#ffd34e' });
+      const v = placar.get(chave(j.p)); if (v && !ganhou) { if (junto) { art.prop(g, 'coroa', x + px * 0.36, y - 34, 26); art.text(g, v, x + px * 0.36, y - 8, 24); } else { art.prop(g, 'coroa', x - 22, 1050, 40); art.text(g, v, x + 20, 1050, 34); } }
     });
   }
   return {
@@ -285,7 +305,7 @@ export function createBingo({ ui, net, fx, audio, cfg, screens, btn, sair, novaP
     entrou(p) { // chegou durante a escolha: já ganha folha; depois disso, espera a próxima partida
       const eu = p.id && js.find((j) => j.p === p || j.p.id === p.id); if (eu) { eu.p = p; manda(eu); return true; } // voltou: a folha é a mesma
       if (fase !== 'escolha' && fase !== 'entrega') return false;
-      const robo = js.findIndex((j) => j.p.slot === p.slot || (js.length >= 6 && j.p.bot)); const j = novo(p, js.length); if (robo >= 0) js.splice(robo, 1, j); else js.push(j); daFolha(j); sfx('entra'); mandaTodos(); return true;
+      const robo = js.findIndex((j) => j.p.slot === p.slot || (js.length >= MAX_BINGO && j.p.bot)); const j = novo(p, js.length); if (robo >= 0) js.splice(robo, 1, j); else js.push(j); daFolha(j); sfx('entra'); mandaTodos(); return true;
     },
     pausa(v) { loc.pausa(v); }, para() { loc.cala(); caixa.remove(); caixa.className = 'bingo-ui'; js = []; fase = ''; voando.length = 0; text(aviso, ''); },
     get fase() { return fase; }, get saidas() { return saidas; }, get jogadores() { return js; }, nervos, placar,

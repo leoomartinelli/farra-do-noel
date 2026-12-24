@@ -1,9 +1,11 @@
 // Campeonato: sorteio dos jogos, pontos, classificação geral e prêmios. Sem DOM.
 export const AWARDS = [10, 7, 5, 3, 2, 1];
+export const AWARDS_CHEIO = [12, 10, 8, 7, 6, 5, 4, 3, 2, 1]; // de 7 a 10 pessoas
+export const MAX_JOGO = 10; export const MAX_BINGO = 30;
 export const MIN_AWARD = 1; // quem zerou a rodada
 export const STREAK = [0, 0, 1, 2]; // bônus na 2ª vitória seguida, e da 3ª em diante
 export const COMEBACK = 3; // quem estava em último no geral e não ficou em último na rodada
-export const DEFAULT_SETTINGS = { rounds: 10, maxPlayers: 6, bots: 0, categories: null, finalDouble: true, modo: 'jogos', bingoPremio: 'ambos', bingoRitmo: 'normal', bingoVoz: 'vovo', bingoAjuda: true, music: true, sound: true };
+export const DEFAULT_SETTINGS = { rounds: 10, maxPlayers: MAX_JOGO, bots: 0, categories: null, finalDouble: true, modo: 'jogos', bingoPremio: 'ambos', bingoRitmo: 'normal', bingoVoz: 'vovo', bingoAjuda: true, music: true, sound: true };
 
 /** identidade da pessoa: os pontos são dela, não da vaga */
 const keyOf = (p) => (p.bot ? `robo${p.slot}` : p.id ?? `vaga${p.slot}`);
@@ -69,9 +71,10 @@ export function createTournament({ settings, players, games, recent = [], saved 
       const before = ranking.map((r) => points.get(keyOf(r.player)));
       const low = Math.min(...before); const trailing = history.length >= 2 && Math.max(...before) > low;
       const worst = Math.max(...ranking.map((r) => r.place));
+      const premios = ranking.length > AWARDS.length ? AWARDS_CHEIO : AWARDS;
       const rows = ranking.map((r, i) => {
         const key = keyOf(r.player); const bonus = [];
-        const base = r.zero ? MIN_AWARD : AWARDS[r.place - 1] ?? MIN_AWARD;
+        const base = r.zero ? MIN_AWARD : premios[r.place - 1] ?? MIN_AWARD;
         if (t.multiplier > 1) bonus.push({ label: 'Final em dobro', n: base * (t.multiplier - 1) });
         if (winsRow(r) && ranking.length > 1) {
           const n = streak(key) + 1; const extra = STREAK[Math.min(n, STREAK.length - 1)];
@@ -119,6 +122,8 @@ const FRIENDLY = [
   ['Alma da Festa', '🎉', 'sem você não tinha graça'], ['Coração Quentinho', '💛', 'deixou a noite mais gostosa'],
   ['Espírito Natalino', '🎄', 'jogou com alegria do começo ao fim'], ['Abraço de Urso', '🐻', 'o abraço mais disputado da noite'],
   ['Estrela da Ceia', '⭐', 'brilhou do seu jeitinho'], ['Orgulho do Papai Noel', '🎅', 'já garantiu o presente deste ano'],
+  ['Gargalhada de Ouro', '😂', 'fez todo mundo rir'], ['Faísca do Pisca-Pisca', '💡', 'acendeu a sala inteira'],
+  ['Doçura de Rabanada', '🍞', 'a pessoa mais doce da mesa'], ['Sininho da Sorte', '🔔', 'trouxe sorte para a turma'],
 ];
 const times = (n, um, varios) => (n === 1 ? um : `${n} ${varios}`);
 
