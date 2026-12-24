@@ -1,0 +1,42 @@
+/* Folha de bingo no celular */
+.em-bingo .tela{padding:4px 10px calc(var(--sb) + 10px);justify-content:center;overflow:hidden}
+.bingo{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.bg-alto{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:64px}
+.bg-titulo{font-size:27px;line-height:1.1;background:var(--creme);border-radius:18px;padding:10px 20px}
+.bg-bola{font-size:38px;line-height:1;padding:12px 24px;border-radius:40px;border:5px solid var(--tinta);background:#fff;color:#fff}
+.bg-antes{display:flex;margin-left:8px}.bg-antes span{color:#fff;font-size:17px;padding:6px 9px;border-radius:14px;margin-left:5px;opacity:.9}
+.bg-l0{background:#d92b43}.bg-l1{background:#2279c4}.bg-l2{background:#b87200}.bg-l3{background:#17814a}.bg-l4{background:#8a3fc8}
+.bg-folha{width:min(96vw,58vh);width:min(96vw,58dvh);background:var(--creme);border:5px solid var(--tinta);border-radius:24px;padding:8px;touch-action:none}
+.bg-folha.chega{animation:chega .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes chega{from{transform:translateY(-70vh) rotate(-25deg)}to{transform:none}}
+.bg-cab{display:flex;margin-bottom:5px}.bg-cab b{flex:1;margin:0 2px;border-radius:12px;color:#fff;text-align:center;font-size:28px;line-height:1.35}
+.bg-grade{display:flex;flex-wrap:wrap}
+.bg-casa{position:relative;z-index:0;width:calc(20% - 4px);margin:2px;border-radius:12px;background:#fff;border:2px solid #dcc7a4;display:flex;align-items:center;justify-content:center;font-size:29px;color:var(--tinta)}
+.bg-casa:before{content:"";padding-top:92%}
+.bg-casa.livre{background:#ffd04f;border-color:#d99a00;font-size:34px}
+.bg-casa.sim{color:#fff;border-color:var(--tinta);background:var(--escura)}
+.bg-casa.sim:after{content:"";position:absolute;z-index:-1;left:4%;top:4%;right:4%;bottom:4%;border-radius:50%;background:var(--cor);border:3px solid #fff}
+.bg-casa.ouro{background:#ffc53d;color:var(--tinta)}.bg-casa.ouro:after{background:#ffe08a}
+.bg-casa.dica{animation:dica .8s ease-in-out infinite alternate;border-color:#d99000}
+@keyframes dica{to{background:#ffe08a;transform:scale(1.06)}}
+.bg-casa.nao{animation:nao .3s linear}
+@keyframes nao{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bg-pe{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;min-height:62px}
+.bg-pe .grande,.bg-troca{width:auto;flex:1 1 46%;max-width:300px;min-height:64px;margin:4px;font-size:24px}
+.bg-troca{border:0;border-radius:24px;background:#ffd04f;border-bottom:7px solid #b57c00;padding:8px 12px}
+.bg-troca:active{transform:translateY(4px)}
+.bg-vale{font-size:20px;background:var(--creme);border-radius:16px;padding:9px 18px}.bg-vale.quase{background:#ffd04f;font-size:23px}
+.bg-bingo{width:100%;max-width:440px;min-height:96px;border:5px solid var(--tinta);border-bottom-width:12px;border-radius:30px;background:#e2203c;color:#fff;font-size:58px;line-height:1;letter-spacing:1px;box-shadow:0 0 0 6px #ffd04f;animation:chama .45s ease-in-out infinite alternate}
+.bg-bingo:active{border-bottom-width:5px;margin-top:7px}
+@keyframes chama{from{transform:scale(.96)}to{transform:scale(1.04)}}
+.bg-grito{display:none}
+.bg-grito.vista{position:absolute;z-index:8;left:0;right:0;top:32%;margin:0 auto;width:90%;max-width:420px;padding:18px;border-radius:28px;border:5px solid var(--tinta);background:var(--creme);display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:surge .4s cubic-bezier(.3,1.7,.5,1)}
+.bg-grito b{font-size:56px;line-height:1.05;color:#d92b43}.bg-grito span{font-size:22px}
+.bg-grito.meu{background:#ffd04f;top:22%}.bg-grito.meu b{font-size:72px}
+@keyframes surge{from{transform:scale(.3)}to{transform:none}}
+.bg-pausa{position:absolute;z-index:9;left:0;top:0;right:0;bottom:0;background:var(--cor);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}.bg-pausa b{font-size:40px;margin-bottom:16px}
+@media (orientation:landscape) and (max-height:520px){
+ .bingo{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;column-gap:14px;align-items:center;justify-items:center}
+ .bg-folha{grid-row:1/3;width:calc(100vh - 84px);padding:5px}.bg-cab b{font-size:18px}.bg-casa{font-size:20px;margin:1px 2px}.bg-casa:before{padding-top:76%}
+}
+@media (prefers-reduced-motion:reduce){.bg-folha.chega,.bg-casa.dica,.bg-grito.vista,.bg-bingo{animation:none}.bg-casa.dica{background:#ffe08a}}

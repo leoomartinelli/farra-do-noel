@@ -1,0 +1,21 @@
+{
+  "name": "farra-do-noel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Party game de Natal em 2D: o computador é a TV, os celulares são os controles.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/simulate.mjs && node --test tools/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

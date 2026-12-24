@@ -1,0 +1,18 @@
+/* Bingo na TV: abas do menu, regras e botões por cima do canvas */
+.abas{position:absolute;right:32px;top:100px;width:420px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#ui .aba{height:80px;border:6px solid var(--tinta);border-radius:28px;background:#6b4a7c;color:#fff;font-size:32px;font-weight:800;box-shadow:0 7px 0 var(--tinta);white-space:nowrap}
+#ui .aba[aria-selected=true]{background:var(--ouro);color:var(--tinta)}
+#ui .aba:active{transform:translateY(5px)}
+.escolhas{display:grid;gap:8px}
+.escolhas-op{display:flex;gap:8px}
+#ui .opcao{flex:1 1 auto;justify-content:center;padding:0 4px}
+.regras-bingo .chave .rotulo{white-space:nowrap;letter-spacing:-.5px}
+.bingo-ui{position:absolute;inset:0;pointer-events:none}
+#ui .bingo-aviso{position:absolute;left:0;right:0;top:26px;text-align:center;font-size:62px;color:#fff;--grosso:18px}
+#ui .bingo-ui.grito .bingo-aviso{top:330px;font-size:250px;color:#ffd34e;--grosso:34px;animation:grito .5s cubic-bezier(.3,1.7,.5,1) both,pulsa-grito .7s .5s ease-in-out infinite alternate}
+#ui .bingo-nome{position:absolute;left:0;right:0;top:640px;text-align:center;font-size:84px;color:#fff;--grosso:22px}
+@keyframes grito{from{transform:scale(.2) rotate(-12deg)}to{transform:none}}
+@keyframes pulsa-grito{to{transform:scale(1.07) rotate(1.5deg)}}
+.bingo-botoes{position:absolute;right:48px;bottom:18px;display:flex;gap:22px;justify-content:flex-end;pointer-events:auto}
+#ui .bingo-ui.fim .bingo-botoes{left:0;right:0;bottom:auto;top:470px;justify-content:center}
+@media (prefers-reduced-motion:reduce){#ui .bingo-ui.grito .bingo-aviso{animation:none}}
